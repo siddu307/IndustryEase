@@ -1,0 +1,223 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IndustryEase | Application Submission</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/application.css') }}">
+</head>
+<body>
+
+    <div class="dashboard-container">
+
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo">
+                <h2>Industry<span>Ease</span></h2>
+                <p>Industrial Services Portal</p>
+            </div>
+
+            <nav class="navigation">
+                <a href="/" class="nav-link">Dashboard</a>
+                <a href="#" class="nav-link">My Industry</a>
+                <a href="/application" class="nav-link active">Apply for Approval</a>
+                <a href="#" class="nav-link">My Applications</a>
+                <a href="#" class="nav-link">Compliance</a>
+                <a href="#" class="nav-link">Government Schemes</a>
+                <a href="#" class="nav-link">Notifications</a>
+            </nav>
+
+            <div class="sidebar-bottom">
+                <a href="#" class="nav-link">My Profile</a>
+                <a href="#" class="nav-link">Logout</a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+
+            <!-- Topbar -->
+            <header class="topbar">
+                <div>
+                    <h2>Industrial Approval Application</h2>
+                    <p>Submit your application for the required industrial approval.</p>
+                </div>
+
+                <div class="user-profile">
+                    <div class="user-avatar">E</div>
+                    <div>
+                        <h4>Entrepreneur</h4>
+                        <p>Industry Owner</p>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Page Heading -->
+            <section class="page-heading">
+                <h1>New Approval Application</h1>
+                <p>Fill in the details below and upload the required supporting documents.</p>
+            </section>
+
+            <!-- Application Form -->
+            <form id="applicationForm" enctype="multipart/form-data">
+
+                <!-- Section 1 -->
+                <section class="form-section">
+                    <div class="section-heading">
+                        <span class="section-number">01</span>
+                        <div>
+                            <h3>Industry Information</h3>
+                            <p>Provide details about your registered industry.</p>
+                        </div>
+                    </div>
+
+                    <div class="form-grid">
+
+                        <div class="form-group">
+                            <label for="industryName">Industry Name *</label>
+                            <input type="text" id="industryName" name="industryName"
+                                   placeholder="Enter industry name" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="industryType">Industry Type *</label>
+                            <select id="industryType" name="industryType" required>
+                                <option value="">Select industry type</option>
+                                <option>Manufacturing</option>
+                                <option>Food Processing</option>
+                                <option>Textile</option>
+                                <option>Information Technology</option>
+                                <option>Chemical Industry</option>
+                                <option>Other</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="registrationNumber">Registration Number *</label>
+                            <input type="text" id="registrationNumber"
+                                   name="registrationNumber"
+                                   placeholder="Enter registration number" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="industryLocation">Industry Location *</label>
+                            <input type="text" id="industryLocation"
+                                   name="industryLocation"
+                                   placeholder="Enter industry location" required>
+                        </div>
+
+                    </div>
+                </section>
+
+                <!-- Section 2 -->
+                <section class="form-section">
+                    <div class="section-heading">
+                        <span class="section-number">02</span>
+                        <div>
+                            <h3>Approval Details</h3>
+                            <p>Select the approval required for your industry.</p>
+                        </div>
+                    </div>
+
+                    <div class="form-grid">
+
+                        <div class="form-group">
+                            <label for="approvalType">Approval Type *</label>
+                            <select id="approvalType" name="approvalType" required>
+                                <option value="">Select approval</option>
+                                <option>Factory License</option>
+                                <option>Environmental Clearance</option>
+                                <option>Building Plan Approval</option>
+                                <option>Fire Safety Approval</option>
+                                <option>Trade License</option>
+                                <option>Water and Electricity Connection</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="department">Concerned Department *</label>
+                            <select id="department" name="department" required>
+                                <option value="">Select department</option>
+                                <option>Department of Industries</option>
+                                <option>Pollution Control Board</option>
+                                <option>Municipal Department</option>
+                                <option>Fire and Emergency Services</option>
+                                <option>Other</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group full-width">
+                            <label for="projectDescription">Project Description *</label>
+                            <textarea id="projectDescription"
+                                      name="projectDescription"
+                                      rows="4"
+                                      placeholder="Describe the purpose of your application..."
+                                      required></textarea>
+                        </div>
+
+                    </div>
+                </section>
+
+                <!-- Section 3 -->
+                <section class="form-section">
+                    <div class="section-heading">
+                        <span class="section-number">03</span>
+                        <div>
+                            <h3>Supporting Documents</h3>
+                            <p>Upload the documents required for verification.</p>
+                        </div>
+                    </div>
+
+                    <div class="upload-area">
+                        <div class="upload-icon">↑</div>
+                        <h4>Upload Supporting Documents</h4>
+                        <p>Select PDF, DOC or DOCX files</p>
+
+                        <input type="file" id="documents" name="documents"
+                               accept=".pdf,.doc,.docx" multiple required>
+
+                        <label for="documents" class="upload-button">
+                            Choose Files
+                        </label>
+
+                        <div id="fileList" class="file-list">
+                            No files selected
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Declaration -->
+                <section class="declaration">
+                    <input type="checkbox" id="declaration" required>
+                    <label for="declaration">
+                        I confirm that the information provided above is accurate
+                        and the submitted documents are valid.
+                    </label>
+                </section>
+
+                <!-- Form Actions -->
+                <div class="form-actions">
+                    <button type="button" id="draftButton" class="secondary-button">
+                        Save as Draft
+                    </button>
+
+                    <button type="submit" class="submit-button">
+                        Submit Application →
+                    </button>
+                </div>
+
+            </form>
+
+            <footer>
+                <p>© 2026 IndustryEase. All rights reserved.</p>
+            </footer>
+
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/application.js') }}"></script>
+
+</body>
+</html>
