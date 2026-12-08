@@ -1,0 +1,172 @@
+{% set nav_items = [
+    ("dashboard", "Dashboard"), ("manage-users", "Manage Users"), ("departments", "Departments"),
+    ("approval-categories", "Approval Categories"), ("compliance", "Compliance"),
+    ("government-schemes", "Government Schemes"), ("applications", "Applications")
+] %}
+
+{% macro record_table(headers, heading) %}
+<div class="table-container" role="region" aria-labelledby="{{ heading }}" tabindex="0">
+    <table>
+        <thead>
+            <tr>{% for title in headers %}<th scope="col">{{ title }}</th>{% endfor %}</tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+</div>
+{% endmacro %}
+
+{% macro management_section(id, title, description, headers, record_label, add_label="", filters=[]) %}
+<section class="admin-section panel" id="{{ id }}" aria-labelledby="{{ id }}-heading" hidden>
+    <div class="panel-heading">
+        <div>
+            <h2 id="{{ id }}-heading" tabindex="-1">{{ title }}</h2>
+            <p>{{ description }}</p>
+        </div>
+        {% if add_label %}
+        <button type="button" class="admin-button admin-button-primary" data-action="add">{{ add_label }}</button>
+        {% endif %}
+    </div>
+    <div class="table-controls">
+        <div class="table-field">
+            <label for="{{ id }}-search">Search {{ record_label }}</label>
+            <input id="{{ id }}-search" type="search" data-search>
+        </div>
+        {% for key, label, all_label in filters %}
+        <div class="table-field status-field">
+            <label for="{{ id }}-{{ key }}">{{ label }}</label>
+            <select id="{{ id }}-{{ key }}" data-filter="{{ key }}">
+                <option value="">{{ all_label }}</option>
+            </select>
+        </div>
+        {% endfor %}
+    </div>
+    {{ record_table(headers, id ~ "-heading") }}
+    <p class="empty-state" data-empty hidden>No {{ record_label }} match your search or filters.</p>
+    <p class="visually-hidden" role="status" data-results></p>
+</section>
+{% endmacro %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IndustryEase | Administrator Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin_dashboard.css') }}">
+    <script type="module" src="{{ url_for('static', filename='js/admin_dashboard.js') }}"></script>
+</head>
+<body class="admin-dashboard">
+    <div class="dashboard-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <h2>Industry<span>Ease</span></h2>
+                    <p>Industrial Services Portal</p>
+                </div>
+                <button type="button" class="menu-toggle" aria-controls="admin-navigation" aria-expanded="false">Menu</button>
+            </div>
+            <nav class="navigation" id="admin-navigation" aria-label="Administrator sections">
+                {% for id, label in nav_items %}
+                <a href="#{{ id }}" class="nav-link{% if loop.first %} active{% endif %}"
+                   {% if loop.first %}aria-current="location"{% endif %}>{{ label }}</a>
+                {% endfor %}
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <header class="topbar">
+                <div>
+                    <h1 id="admin-title" tabindex="-1">Administrator Dashboard</h1>
+                    <p>Manage portal records and monitor industrial applications.</p>
+                    <p>Local prototype. Changes reset when you reload the page.</p>
+                </div>
+                <div class="user-profile">
+                    <div class="user-avatar" aria-hidden="true">A</div>
+                    <strong>Administrator</strong>
+                </div>
+            </header>
+
+            <section class="admin-section" id="dashboard" aria-labelledby="admin-title">
+                <div class="welcome-section">
+                    <div>
+                        <h2>Welcome, Administrator</h2>
+                        <p>Oversee user accounts, departments, approval categories, compliance and government schemes.</p>
+                    </div>
+                </div>
+
+                <div class="stats-grid" aria-label="Dashboard statistics">
+                    {% set stats = [
+                        ("Total Users", "users", "All registered accounts"),
+                        ("Total Departments", "departments", "Participating departments"),
+                        ("Total Applications", "applications", "Applications submitted"),
+                        ("Pending Applications", "pending", "Awaiting department review")
+                    ] %}
+                    {% for label, key, caption in stats %}
+                    <div class="stat-card">
+                        <p>{{ label }}</p>
+                        <strong class="stat-value" data-stat="{{ key }}"></strong>
+                        <span>{{ caption }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <section class="panel" aria-labelledby="recent-heading" id="recent-applications">
+                    <div class="panel-heading">
+                        <div>
+                            <h2 id="recent-heading">Recent Applications</h2>
+                            <p>Latest submissions from the sample records.</p>
+                        </div>
+                        <a href="#applications" data-section-link>View all applications</a>
+                    </div>
+                    {{ record_table(["Application ID", "Industry Name", "Approval Type", "Department", "Submission Date", "Status"], "recent-heading") }}
+                </section>
+            </section>
+
+            {{ management_section("manage-users", "Manage Users", "Browse and manage portal accounts.",
+                ["User ID", "Name", "Email", "Role", "Status", "Actions"], "users",
+                filters=[("role", "Role", "All roles"), ("status", "Account status", "All statuses")]) }}
+
+            {{ management_section("departments", "Departments", "Manage departments responsible for industrial approvals.",
+                ["Department ID", "Department Name", "Description", "Actions"], "departments", "Add Department") }}
+
+            {{ management_section("approval-categories", "Approval Categories", "Manage approval types and their document requirements.",
+                ["Approval ID", "Approval Name", "Responsible Department", "Required Documents", "Actions"], "approval categories",
+                "Add Approval Category", filters=[("departmentId", "Department", "All departments")]) }}
+
+            {{ management_section("compliance", "Compliance", "Manage compliance requirements and due dates.",
+                ["Compliance ID", "Industry", "Requirement", "Due Date", "Description", "Actions"], "compliance records",
+                "Add Compliance Requirement", filters=[("industryId", "Industry", "All industries")]) }}
+
+            {{ management_section("government-schemes", "Government Schemes", "Manage schemes, eligibility and benefits.",
+                ["Scheme ID", "Scheme Name", "Description", "Eligibility", "Benefits", "Actions"], "schemes", "Add Scheme") }}
+
+            {{ management_section("applications", "Applications", "Monitor submissions and their status. Department Officers make approval decisions.",
+                ["Application ID", "Entrepreneur Name", "Industry Name", "Approval Type", "Department", "Submission Date", "Status", "Details"],
+                "applications", filters=[("status", "Status", "All statuses"), ("departmentId", "Department", "All departments")]) }}
+
+            <footer><p>IndustryEase &middot; Local prototype with fictional records</p></footer>
+        </main>
+    </div>
+
+    <dialog class="admin-dialog" aria-labelledby="modal-heading">
+        <form id="admin-modal-form" novalidate>
+            <header class="modal-header">
+                <h2 id="modal-heading"></h2>
+                <button type="button" class="admin-button" data-dismiss>Close</button>
+            </header>
+            <div class="modal-body">
+                <div id="modal-content"></div>
+                <p class="visually-hidden" id="modal-error" role="alert"></p>
+            </div>
+            <footer class="modal-actions">
+                <button type="button" class="admin-button" data-dismiss id="modal-cancel">Cancel</button>
+                <button type="submit" class="admin-button admin-button-primary" id="modal-submit">Save</button>
+            </footer>
+        </form>
+    </dialog>
+
+    <div class="admin-feedback" role="status" aria-atomic="true"></div>
+</body>
+</html>
+

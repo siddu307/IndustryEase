@@ -1,0 +1,240 @@
+{% set nav_items = [
+    ("dashboard", "Dashboard"), ("assigned-applications", "Assigned Applications"),
+    ("under-review", "Under Review"), ("processed-applications", "Processed Applications")
+] %}
+
+{% macro application_table(id, heading, show_entrepreneur=false, status_label="Status", action_label="Action", show_decision_date=false) %}
+<div class="table-container" role="region" aria-labelledby="{{ heading }}" tabindex="0">
+    <table>
+        <thead>
+            <tr>
+                <th scope="col">Application ID</th>
+                {% if show_entrepreneur %}<th scope="col">Entrepreneur Name</th>{% endif %}
+                <th scope="col">Industry Name</th>
+                <th scope="col">Approval Type</th>
+                <th scope="col">Submission Date</th>
+                <th scope="col">{{ status_label }}</th>
+                {% if show_decision_date %}<th scope="col">Decision Date</th>{% endif %}
+                <th scope="col">{{ action_label }}</th>
+            </tr>
+        </thead>
+        <tbody id="{{ id }}-rows"></tbody>
+    </table>
+</div>
+{% endmacro %}
+
+{% macro queue_section(id, title, subtitle, status_label, action_label, empty_message, show_decision_date=false) %}
+<section class="officer-section panel" id="{{ id }}" aria-labelledby="{{ id }}-heading" hidden>
+    <div class="panel-heading">
+        <div>
+            <h2 id="{{ id }}-heading" tabindex="-1">{{ title }}</h2>
+            <p>{{ subtitle }}</p>
+        </div>
+    </div>
+    {{ application_table(id, id ~ "-heading", status_label=status_label, action_label=action_label, show_decision_date=show_decision_date) }}
+    <p class="empty-state" id="{{ id }}-empty" hidden>{{ empty_message }}</p>
+</section>
+{% endmacro %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IndustryEase | Department Officer Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin_dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/officer_dashboard.css') }}">
+    <script type="module" src="{{ url_for('static', filename='js/officer_dashboard.js') }}"></script>
+</head>
+<body class="admin-dashboard officer-dashboard">
+    <div class="dashboard-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <h2>Industry<span>Ease</span></h2>
+                    <p>Industrial Services Portal</p>
+                </div>
+                <button type="button" class="menu-toggle" aria-controls="officer-navigation" aria-expanded="false">Menu</button>
+            </div>
+            <nav class="navigation" id="officer-navigation" aria-label="Department Officer sections">
+                {% for id, label in nav_items %}
+                <a href="#{{ id }}" class="nav-link{% if loop.first %} active{% endif %}"
+                   {% if loop.first %}aria-current="location"{% endif %}>{{ label }}</a>
+                {% endfor %}
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <header class="topbar">
+                <div>
+                    <h1 id="officer-title" tabindex="-1">Department Officer Dashboard</h1>
+                    <p>Review industrial applications assigned to you.</p>
+                    <p>Local prototype. Refreshing resets all review changes.</p>
+                </div>
+                <div class="user-profile">
+                    <div class="user-avatar" id="officer-avatar" aria-hidden="true"></div>
+                    <div>
+                        <strong data-officer-name></strong>
+                        <p>Department Officer</p>
+                    </div>
+                </div>
+            </header>
+
+            <section class="officer-section" id="dashboard" aria-labelledby="officer-title">
+                <div class="welcome-section">
+                    <div>
+                        <h2>Welcome, <span data-officer-name></span></h2>
+                        <p><strong id="officer-department"></strong></p>
+                        <p>Review assigned applications, check supporting documents, and record your decisions.</p>
+                    </div>
+                </div>
+
+                <div class="stats-grid" aria-label="Dashboard statistics">
+                    {% set stats = [
+                        ("Assigned Applications", "assigned", "All applications assigned to you"),
+                        ("Pending Review", "pending", "Awaiting initial review"),
+                        ("Under Review", "review", "Review in progress"),
+                        ("Processed Applications", "processed", "Approved or rejected")
+                    ] %}
+                    {% for label, key, caption in stats %}
+                    <div class="stat-card">
+                        <p>{{ label }}</p>
+                        <strong class="stat-value" data-stat="{{ key }}"></strong>
+                        <span>{{ caption }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <p class="awaiting-stat">
+                    <span class="status awaiting-info">Awaiting Information: <strong data-stat="awaiting"></strong></span>
+                </p>
+
+                <section class="panel" aria-labelledby="recent-heading">
+                    <div class="panel-heading">
+                        <div>
+                            <h2 id="recent-heading">Recent Assigned Applications</h2>
+                            <p>Latest submissions assigned to you.</p>
+                        </div>
+                        <a href="#assigned-applications" data-section-link>View all applications</a>
+                    </div>
+                    {{ application_table("recent", "recent-heading") }}
+                    <p class="empty-state" id="recent-empty" hidden>No applications have been assigned to you.</p>
+                </section>
+            </section>
+
+            <section class="officer-section panel" id="assigned-applications" aria-labelledby="assigned-applications-heading" hidden>
+                <div class="panel-heading">
+                    <div>
+                        <h2 id="assigned-applications-heading" tabindex="-1">Assigned Applications</h2>
+                        <p>Find applications assigned to you in your department.</p>
+                    </div>
+                </div>
+                <div class="table-controls">
+                    <div class="table-field">
+                        <label for="officer-search">Search applications</label>
+                        <input id="officer-search" type="search" placeholder="ID, entrepreneur, industry or approval type">
+                    </div>
+                    <div class="table-field status-field">
+                        <label for="officer-status">Status</label>
+                        <select id="officer-status">
+                            <option value="">All statuses</option>
+                        </select>
+                    </div>
+                </div>
+                {{ application_table("assigned", "assigned-applications-heading", show_entrepreneur=true) }}
+                <p class="empty-state" id="assigned-empty" hidden>No assigned applications match your search or status filter.</p>
+                <p class="visually-hidden" id="assigned-results" role="status"></p>
+            </section>
+
+            {{ queue_section("under-review", "Under Review", "Applications you are currently reviewing.",
+                "Current Status", "Action", "No assigned applications are under review.") }}
+
+            {{ queue_section("processed-applications", "Processed Applications", "Approved and rejected applications assigned to you.",
+                "Final Status", "Details", "No assigned applications have been processed.", show_decision_date=true) }}
+
+            <footer><p>IndustryEase &middot; Local prototype with fictional records</p></footer>
+        </main>
+    </div>
+
+    <dialog class="admin-dialog officer-dialog" aria-labelledby="review-heading">
+        <div class="review-dialog-layout" id="review-view">
+            <header class="modal-header">
+                <h2 id="review-heading" tabindex="-1"></h2>
+                <button type="button" class="admin-button" id="close-review">Close</button>
+            </header>
+            <p class="review-feedback" id="review-feedback" role="status"></p>
+            <div class="modal-body" id="review-body" role="region" aria-labelledby="review-heading" tabindex="0">
+                <section class="review-card" aria-labelledby="application-info-heading">
+                    <h3 id="application-info-heading">Application Information</h3>
+                    <dl id="application-info" class="modal-details"></dl>
+                    <div class="review-actions" id="start-review-actions" hidden>
+                        <button type="button" class="admin-button admin-button-primary" id="start-review">Start Review</button>
+                    </div>
+                    <p class="review-note awaiting-message" id="awaiting-response" hidden>
+                        Awaiting an entrepreneur response. This prototype did not send a notification.
+                    </p>
+                </section>
+                <section class="review-card" aria-labelledby="entrepreneur-info-heading">
+                    <h3 id="entrepreneur-info-heading">Entrepreneur Information</h3>
+                    <dl id="entrepreneur-info" class="modal-details"></dl>
+                </section>
+                <section class="review-card" aria-labelledby="industry-info-heading">
+                    <h3 id="industry-info-heading">Industry Information</h3>
+                    <dl id="industry-info" class="modal-details"></dl>
+                </section>
+                <section class="review-card" aria-labelledby="supporting-documents-heading">
+                    <h3 id="supporting-documents-heading">Supporting Documents</h3>
+                    <p id="document-note" class="review-note"></p>
+                    <p id="verification-summary" class="review-note"></p>
+                    <ul id="supporting-documents" class="document-list"></ul>
+                </section>
+                <section class="review-card" aria-labelledby="officer-remarks-heading">
+                    <h3 id="officer-remarks-heading">Officer Remarks</h3>
+                    <div class="modal-field" id="draft-remarks">
+                        <label for="remarks-text">Review remarks</label>
+                        <textarea id="remarks-text" rows="3" aria-describedby="remarks-note remarks-count remarks-error"></textarea>
+                        <p id="remarks-note" class="review-note">Save remarks to keep them until you refresh. Closing discards unsaved edits.</p>
+                        <div class="remarks-meta">
+                            <p class="review-note" id="remarks-state"></p>
+                            <p class="review-note" id="remarks-count"></p>
+                        </div>
+                        <p class="review-error" id="remarks-error" hidden></p>
+                        <div class="review-actions">
+                            <button type="button" class="admin-button admin-button-primary" id="save-remarks">Save Remarks</button>
+                            <button type="button" class="admin-button" id="discard-remarks">Discard Edits</button>
+                        </div>
+                    </div>
+                    <p id="recorded-remarks" class="review-note" hidden></p>
+                </section>
+                <section class="review-card" id="decision-controls" aria-labelledby="decision-heading">
+                    <h3 id="decision-heading">Application Decision</h3>
+                    <p class="review-note">Rejection and requests for additional information require remarks.</p>
+                    <div class="review-actions">
+                        <button type="button" class="admin-button admin-button-primary" data-decision="Approved">Approve Application</button>
+                        <button type="button" class="admin-button" data-decision="Rejected">Reject Application</button>
+                        <button type="button" class="admin-button" data-decision="Additional Info Required">Request Additional Information</button>
+                    </div>
+                </section>
+            </div>
+        </div>
+        <div class="review-dialog-layout" id="confirmation-view" hidden>
+            <header class="modal-header">
+                <h2 id="confirmation-heading"></h2>
+            </header>
+            <div class="modal-body" role="region" aria-labelledby="confirmation-heading" tabindex="0">
+                <p id="confirmation-application"></p>
+                <p id="confirmation-description" class="review-note"></p>
+                <section class="confirmation-remarks" id="confirmation-remarks" aria-labelledby="confirmation-remarks-label" hidden>
+                    <h3 id="confirmation-remarks-label">Officer Remarks</h3>
+                    <p id="confirmation-remarks-text"></p>
+                </section>
+            </div>
+            <footer class="modal-actions">
+                <button type="button" class="admin-button" id="cancel-decision">Cancel</button>
+                <button type="button" class="admin-button admin-button-primary" id="confirm-decision"></button>
+            </footer>
+        </div>
+    </dialog>
+</body>
+</html>
