@@ -1,0 +1,8 @@
+<div class="sidebar-bottom">
+    {% set unread = unread_count() %}
+    <a class="nav-link" href="{{ url_for('notifications.inbox') }}">Notifications{% if unread %} ({{ unread }}){% endif %}</a>
+    <form action="{{ url_for('auth.logout') }}" method="post">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <button class="nav-link session-logout" type="submit">Logout</button>
+    </form>
+</div>

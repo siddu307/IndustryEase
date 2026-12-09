@@ -1,0 +1,24 @@
+{% extends "_auth.html" %}
+{% block title %}Entrepreneur registration{% endblock %}
+{% block content %}
+<h1>Entrepreneur registration</h1>
+{% if error %}<p class="auth-error" role="alert">{{ error }}</p>{% endif %}
+<form method="post">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <label for="name">Full name</label>
+    <input id="name" name="name" value="{{ values.get('name', '') }}" autocomplete="name" maxlength="120" required>
+    <label for="email">Email address</label>
+    <input id="email" name="email" type="email" value="{{ values.get('email', '') }}" autocomplete="email" maxlength="254" required>
+    <label for="phone">Phone number</label>
+    <input id="phone" name="phone" type="tel" value="{{ values.get('phone', '') }}" autocomplete="tel" maxlength="24" required>
+    <label for="password">Password (at least 12 characters)</label>
+    <div class="auth-password">
+        <input id="password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+        <button type="button" data-password="password" aria-pressed="false" aria-controls="password">Show password</button>
+    </div>
+    <label for="confirmation">Confirm password</label>
+    <input id="confirmation" name="confirmation" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+    <button class="auth-submit" type="submit">Create account</button>
+</form>
+<p>Already registered? <a href="{{ url_for('auth.login') }}">Sign in</a></p>
+{% endblock %}

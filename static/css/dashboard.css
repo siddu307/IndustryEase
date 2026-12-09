@@ -290,7 +290,8 @@ td {
     flex-direction: column;
 }
 
-.quick-actions button {
+.quick-actions button,
+.quick-actions a {
     text-align: left;
     background: #f6f9fc;
     border: 1px solid #e7edf3;
@@ -303,7 +304,8 @@ td {
     transition: 0.2s;
 }
 
-.quick-actions button:hover {
+.quick-actions button:hover,
+.quick-actions a:hover {
     background: #e8f5f4;
     border-color: #45c4b0;
 }

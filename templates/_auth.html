@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>IndustryEase | {% block title %}{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+    <script src="{{ url_for('static', filename='js/auth.js') }}" defer></script>
+</head>
+<body class="auth-page">
+    <main class="auth-card">
+        <div class="auth-brand"><strong>Industry<span>Ease</span></strong><p>Industrial Services Portal</p></div>
+        <div class="auth-content">
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+</body>
+</html>

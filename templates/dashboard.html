@@ -7,8 +7,9 @@
     <title>IndustryEase | Entrepreneur Dashboard</title>
 
     <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+    {% include '_session_meta.html' %}
 </head>
-<body>
+<body class="entrepreneur-page">
 
     <div class="dashboard-container">
 
@@ -19,20 +20,9 @@
                 <p>Industrial Services Portal</p>
             </div>
 
-            <nav class="navigation">
-                <a href="#" class="nav-link active">Dashboard</a>
-                <a href="#" class="nav-link">My Industry</a>
-                <a href="#" class="nav-link">Apply for Approval</a>
-                <a href="#" class="nav-link">My Applications</a>
-                <a href="#" class="nav-link">Compliance</a>
-                <a href="#" class="nav-link">Government Schemes</a>
-                <a href="#" class="nav-link">Notifications</a>
-            </nav>
+            {% include '_entrepreneur_nav.html' %}
 
-            <div class="sidebar-bottom">
-                <a href="#" class="nav-link">My Profile</a>
-                <a href="#" class="nav-link">Logout</a>
-            </div>
+            {% include '_session_links.html' %}
         </aside>
 
         <!-- Main Content -->
@@ -46,14 +36,19 @@
                 </div>
 
                 <div class="user-profile">
-                    <div class="user-avatar">E</div>
+                    <div class="user-avatar" aria-hidden="true">{{ g.user.name[0] }}</div>
                     <div>
-                        <h4>Entrepreneur</h4>
-                        <p>Industry Owner</p>
+                        <h4>{{ g.user.name }}</h4>
+                        <p>{{ role_labels[g.user.role] }}</p>
                     </div>
                 </div>
             </header>
 
+            {% for message in get_flashed_messages() %}<p class="owner-feedback" role="status">{{ message }}</p>{% endfor %}
+
+            {% if view in ["applications", "industries", "compliance", "schemes"] %}
+                {% include '_entrepreneur_views.html' %}
+            {% else %}
             <!-- Welcome Section -->
             <section class="welcome-section">
                 <div>
@@ -61,9 +56,7 @@
                     <p>Manage your industrial approvals and compliance activities in one place.</p>
                 </div>
 
-                <button class="primary-button" onclick="showMessage('Application submission will be available soon.')">
-                    + New Application
-                </button>
+                <a class="primary-button" href="{{ url_for('application') }}">+ New Application</a>
             </section>
 
             <!-- Statistics -->
@@ -71,25 +64,25 @@
 
                 <div class="stat-card">
                     <p>Total Applications</p>
-                    <h2>08</h2>
+                    <h2>{{ stats[0] }}</h2>
                     <span>Applications submitted</span>
                 </div>
 
                 <div class="stat-card">
                     <p>Under Review</p>
-                    <h2>03</h2>
+                    <h2>{{ stats[1] }}</h2>
                     <span>Awaiting department review</span>
                 </div>
 
                 <div class="stat-card">
                     <p>Approved</p>
-                    <h2>04</h2>
+                    <h2>{{ stats[2] }}</h2>
                     <span>Successfully approved</span>
                 </div>
 
                 <div class="stat-card">
-                    <p>Pending Actions</p>
-                    <h2>01</h2>
+                    <p>Information Requested</p>
+                    <h2>{{ stats[3] }}</h2>
                     <span>Requires your attention</span>
                 </div>
 
@@ -105,7 +98,7 @@
                             <h3>Recent Applications</h3>
                             <p>Track your latest approval requests</p>
                         </div>
-                        <a href="#">View All</a>
+                        <a href="{{ url_for('dashboard', view='applications') }}">View All</a>
                     </div>
 
                     <div class="table-container">
@@ -120,27 +113,17 @@
                             </thead>
 
                             <tbody>
+                                {% set status_styles = {'pending':'pending', 'under_review':'review', 'approved':'approved', 'rejected':'rejected', 'additional_info_required':'awaiting-info'} %}
+                                {% for record in recent %}
                                 <tr>
-                                    <td>APP001</td>
-                                    <td>Factory License</td>
-                                    <td>05 Dec 2026</td>
-                                    <td><span class="status review">Under Review</span></td>
+                                    <td><a href="{{ url_for('dashboard', view='applications', application=record.id) }}">{{ record.id }}</a></td>
+                                    <td>{{ record.approval }}</td>
+                                    <td>{{ record.submitted|display_date }}</td>
+                                    <td><span class="status {{ status_styles[record.statusCode] }}">{{ record.status }}</span></td>
                                 </tr>
-
-                                <tr>
-                                    <td>APP002</td>
-                                    <td>Environmental Clearance</td>
-                                    <td>02 Dec 2026</td>
-                                    <td><span class="status approved">Approved</span></td>
-                                </tr>
-
-                                <tr>
-                                    <td>APP003</td>
-                                    <td>Building Plan Approval</td>
-                                    <td>28 Nov 2026</td>
-                                    <td><span class="status pending">Pending</span></td>
-                                </tr>
-
+                                {% else %}
+                                <tr><td colspan="4">No submitted applications yet.</td></tr>
+                                {% endfor %}
                             </tbody>
                         </table>
                     </div>
@@ -155,21 +138,10 @@
                         </div>
                     </div>
 
-                    <button onclick="showMessage('Application form will be available soon.')">
-                        Apply for Approval
-                    </button>
-
-                    <button onclick="showMessage('Your application tracking page will be available soon.')">
-                        Track Application
-                    </button>
-
-                    <button onclick="showMessage('Compliance details will be available soon.')">
-                        View Compliance
-                    </button>
-
-                    <button onclick="showMessage('Government schemes will be available soon.')">
-                        Explore Schemes
-                    </button>
+                    <a href="{{ url_for('application') }}">Apply for Approval</a>
+                    <a href="{{ url_for('dashboard', view='applications') }}">Track Application</a>
+                    <a href="{{ url_for('dashboard', view='compliance') }}">View Compliance</a>
+                    <a href="{{ url_for('dashboard', view='schemes') }}">Explore Schemes</a>
                 </div>
 
             </section>
@@ -177,9 +149,13 @@
             <!-- Compliance Reminder -->
             <section class="panel reminder-panel">
                 <h3>Compliance Reminder</h3>
-                <p>You have 1 pending compliance activity. Please review the deadline and complete the required action.</p>
-                <a href="#">View Compliance Details</a>
+                {% if compliance %}
+                <p>{{ compliance[0].requirement }} for {{ compliance[0].industry_name }}. Due {{ compliance[0].due_date|display_date }}.</p>
+                {% else %}<p>No compliance requirements are currently listed for your industries.</p>{% endif %}
+                <a href="{{ url_for('dashboard', view='compliance') }}">View Compliance Details</a>
             </section>
+
+            {% endif %}
 
             <footer>
                 <p>© 2026 IndustryEase. All rights reserved.</p>
@@ -188,7 +164,7 @@
         </main>
     </div>
 
-    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+    <script type="module" src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
 
 </body>
 </html>
