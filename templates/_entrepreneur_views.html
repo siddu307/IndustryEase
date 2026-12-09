@@ -74,11 +74,70 @@
     {% else %}<p>No applications match these filters.</p>{% endfor %}
 </section>
 {% elif view == 'compliance' %}
-<section class="panel owner-panel" aria-label="Compliance">
-    <div class="panel-heading"><h3>Compliance Requirements</h3></div>
-    {% for item in compliance %}
-    <article class="owner-record"><h4>{{ item.requirement }}</h4><p>{{ item.industry_name }} &middot; Due {{ item.due_date|display_date }}</p><p>{{ item.description }}</p></article>
-    {% else %}<p>No compliance requirements were found for your industries.</p>{% endfor %}
+<section class="panel owner-panel compliance-page" aria-labelledby="compliance-heading">
+    <div class="panel-heading">
+        <div>
+            <h3 id="compliance-heading">Compliance Requirements</h3>
+            <p>Track upcoming and overdue requirements for your industries.</p>
+        </div>
+    </div>
+
+    <div class="compliance-stats" aria-label="Compliance summary">
+        <article class="compliance-stat">
+            <span>Total Requirements</span>
+            <strong>{{ compliance_stats.total }}</strong>
+        </article>
+        <article class="compliance-stat compliance-stat-overdue">
+            <span>Overdue</span>
+            <strong>{{ compliance_stats.overdue }}</strong>
+        </article>
+        <article class="compliance-stat compliance-stat-soon">
+            <span>Due Soon</span>
+            <strong>{{ compliance_stats.due_soon }}</strong>
+        </article>
+        <article class="compliance-stat compliance-stat-upcoming">
+            <span>Upcoming</span>
+            <strong>{{ compliance_stats.upcoming }}</strong>
+        </article>
+    </div>
+
+    {% if compliance %}
+    <div class="compliance-table-wrap" role="region" aria-label="Compliance requirements list" tabindex="0">
+        <table class="compliance-table">
+            <thead>
+                <tr>
+                    <th scope="col">Requirement</th>
+                    <th scope="col">Industry</th>
+                    <th scope="col">Due Date</th>
+                    <th scope="col">Days Remaining</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Description</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in compliance %}
+                <tr>
+                    <th scope="row" data-label="Requirement">{{ item.requirement }}</th>
+                    <td data-label="Industry">{{ item.industry_name }}</td>
+                    <td data-label="Due Date">{{ item.due_date|display_date }}</td>
+                    <td data-label="Days Remaining">
+                        {% if item.days_remaining < 0 %}{{ item.days_remaining|abs }} days overdue
+                        {% elif item.days_remaining == 0 %}Due today
+                        {% else %}{{ item.days_remaining }} days{% endif %}
+                    </td>
+                    <td data-label="Status"><span class="compliance-status compliance-status-{{ item.due_status|lower|replace(' ', '-') }}">{{ item.due_status }}</span></td>
+                    <td data-label="Description">{{ item.description }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="compliance-empty-state">
+        <h4>No compliance requirements yet</h4>
+        <p>Requirements added for your registered industries will appear here.</p>
+    </div>
+    {% endif %}
 </section>
 {% elif view == 'schemes' %}
 <section class="panel owner-panel" aria-label="Government schemes">

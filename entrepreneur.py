@@ -284,27 +284,112 @@ def application_form_context():
                 submission_token=secrets.token_hex(16))
 
 
+
 def dashboard_context():
     db = get_db()
     user = g.user
+
     industries = industries_for(db, user["user_id"])
+
     rows = scoped_applications(db, user)
     records = []
+
     for row in rows:
         record = application_json(db, row, files=True)
-        record.update(approval=row["approval_name"], industry=row["industry_name"], department=row["department_name"])
+        record.update(
+            approval=row["approval_name"],
+            industry=row["industry_name"],
+            department=row["department_name"]
+        )
         records.append(record)
-    compliance = db.execute(
-        """SELECT c.*, i.industry_name FROM compliance c JOIN industries i USING(industry_id)
-           WHERE i.entrepreneur_id=? ORDER BY c.due_date""", (user["user_id"],)
+
+    # Get compliance requirements belonging only to this entrepreneur
+    compliance_rows = db.execute(
+        """
+        SELECT c.*, i.industry_name
+        FROM compliance c
+        JOIN industries i USING(industry_id)
+        WHERE i.entrepreneur_id = ?
+        ORDER BY c.due_date
+        """,
+        (user["user_id"],)
     ).fetchall()
-    schemes = db.execute("SELECT * FROM government_schemes ORDER BY scheme_name").fetchall()
+
+    # Calculate compliance status using the due date
+    today = date.today()
+    compliance = []
+
+    for row in compliance_rows:
+        item = dict(row)
+        due_date = date.fromisoformat(str(item["due_date"])[:10])
+        days_remaining = (due_date - today).days
+
+        item["days_remaining"] = days_remaining
+
+        if days_remaining < 0:
+            item["due_status"] = "Overdue"
+        elif days_remaining <= 7:
+            item["due_status"] = "Due Soon"
+        else:
+            item["due_status"] = "Upcoming"
+
+        compliance.append(item)
+
+    # Compliance summary counts
+    compliance_stats = {
+        "total": len(compliance),
+        "overdue": sum(
+            item["due_status"] == "Overdue"
+            for item in compliance
+        ),
+        "due_soon": sum(
+            item["due_status"] == "Due Soon"
+            for item in compliance
+        ),
+        "upcoming": sum(
+            item["due_status"] == "Upcoming"
+            for item in compliance
+        )
+    }
+
+    # Get government schemes
+    schemes = db.execute(
+        "SELECT * FROM government_schemes ORDER BY scheme_name"
+    ).fetchall()
+
+    # Application filters
     view = request.args.get("view", "")
     query = request.args.get("q", "").strip().casefold()
     status = request.args.get("status", "")
-    matches = [record for record in records if (not status or status == record["statusCode"])
-               and any(query in record[key].casefold() for key in ("id", "industry", "approval"))]
-    stats = (len(records), sum(r["statusCode"] == "under_review" for r in records),
-             sum(r["statusCode"] == "approved" for r in records), sum(r["statusCode"] == "additional_info_required" for r in records))
-    return dict(view=view, stats=stats, industries=industries, recent=records[:5], applications=matches, compliance=compliance,
-                schemes=schemes, statuses=STATUS, selected_status=status, selected_id=request.args.get("application"))
+
+    matches = [
+        record for record in records
+        if (not status or status == record["statusCode"])
+        and any(
+            query in record[key].casefold()
+            for key in ("id", "industry", "approval")
+        )
+    ]
+
+    # Existing application statistics
+    stats = (
+        len(records),
+        sum(r["statusCode"] == "under_review" for r in records),
+        sum(r["statusCode"] == "approved" for r in records),
+        sum(r["statusCode"] == "additional_info_required" for r in records)
+    )
+
+    # Send all dashboard information to the template
+    return dict(
+        view=view,
+        stats=stats,
+        industries=industries,
+        recent=records[:5],
+        applications=matches,
+        compliance=compliance,
+        compliance_stats=compliance_stats,
+        schemes=schemes,
+        statuses=STATUS,
+        selected_status=status,
+        selected_id=request.args.get("application")
+    )
