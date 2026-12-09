@@ -236,6 +236,118 @@ body {
     font-weight: 600;
 }
 
+/* Entrepreneur compliance overview */
+.compliance-page {
+    padding: 22px;
+}
+
+.compliance-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin: 0 0 22px;
+}
+
+.compliance-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    padding: 16px 18px;
+    border: 1px solid #e8edf3;
+    border-radius: 9px;
+    background: #f8fafc;
+}
+
+.compliance-stat span {
+    color: #78889a;
+    font-size: 12px;
+}
+
+.compliance-stat strong {
+    color: #173b59;
+    font-size: 25px;
+}
+
+.compliance-stat-overdue {
+    border-left: 4px solid #c85050;
+}
+
+.compliance-stat-soon {
+    border-left: 4px solid #d69a27;
+}
+
+.compliance-stat-upcoming {
+    border-left: 4px solid #16834c;
+}
+
+.compliance-table-wrap {
+    overflow-x: auto;
+    border: 1px solid #e8edf3;
+    border-radius: 8px;
+}
+
+.compliance-table {
+    min-width: 780px;
+}
+
+.compliance-table th,
+.compliance-table td {
+    vertical-align: top;
+    line-height: 1.5;
+}
+
+.compliance-table tbody th {
+    padding: 16px 10px;
+    border-bottom: 1px solid #edf1f5;
+    color: #29445c;
+    font-size: 12px;
+    text-align: left;
+}
+
+.compliance-status {
+    display: inline-block;
+    padding: 5px 9px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.compliance-status-overdue {
+    background: #fde8e8;
+    color: #9b3030;
+}
+
+.compliance-status-due-soon {
+    background: #fff3d8;
+    color: #8b5c00;
+}
+
+.compliance-status-upcoming {
+    background: #dcf5e8;
+    color: #176b43;
+}
+
+.compliance-empty-state {
+    padding: 28px 20px;
+    border: 1px dashed #cbd6e1;
+    border-radius: 9px;
+    background: #f8fafc;
+    text-align: center;
+}
+
+.compliance-empty-state h4 {
+    margin-bottom: 7px;
+    color: #29445c;
+    font-size: 15px;
+}
+
+.compliance-empty-state p {
+    color: #78889a;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
 /* Applications Table */
 .table-container {
     overflow-x: auto;
@@ -376,5 +488,76 @@ footer {
     .stats-grid {
         grid-template-columns: 1fr 1fr;
         gap: 10px;
+    }
+
+    .compliance-page {
+        padding: 18px 14px;
+    }
+
+    .compliance-stats {
+        grid-template-columns: 1fr 1fr;
+        gap: 9px;
+    }
+
+    .compliance-stat {
+        padding: 13px;
+    }
+
+    .compliance-stat strong {
+        font-size: 22px;
+    }
+
+    .compliance-table-wrap {
+        overflow: visible;
+        border: 0;
+    }
+
+    .compliance-table {
+        min-width: 0;
+        border-collapse: separate;
+        border-spacing: 0 10px;
+    }
+
+    .compliance-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+    }
+
+    .compliance-table tbody tr {
+        display: block;
+        padding: 8px 12px;
+        border: 1px solid #e8edf3;
+        border-radius: 9px;
+        background: #fff;
+    }
+
+    .compliance-table tbody th,
+    .compliance-table tbody td {
+        display: grid;
+        grid-template-columns: minmax(105px, 0.7fr) minmax(0, 1.3fr);
+        gap: 10px;
+        padding: 9px 0;
+        border-bottom: 1px solid #edf1f5;
+        overflow-wrap: anywhere;
+        text-align: left;
+    }
+
+    .compliance-table tbody tr > :last-child {
+        border-bottom: 0;
+    }
+
+    .compliance-table tbody th::before,
+    .compliance-table tbody td::before {
+        content: attr(data-label);
+        color: #78889a;
+        font-size: 11px;
+        font-weight: 600;
     }
 }
