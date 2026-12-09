@@ -1,3 +1,5 @@
+import { api } from "./portal.js";
+
 const navigation = document.getElementById("admin-navigation");
 const menuToggle = document.querySelector(".menu-toggle");
 const navLinks = [...navigation.querySelectorAll(".nav-link")];
@@ -55,82 +57,18 @@ document.querySelector(".sidebar").addEventListener("keydown", event => {
     }
 });
 
-const DEMO_ADMIN_ID = "USR007";
+const CURRENT_ADMIN_ID = document.body.dataset.user;
 const OFFICER = "Department Officer";
 const ENTREPRENEUR = "Entrepreneur";
 const roles = [ENTREPRENEUR, OFFICER, "Administrator"];
 const accountStatuses = ["Active", "Inactive"];
-const applicationStatuses = ["Pending", "Under Review", "Approved", "Rejected"];
+const applicationStatuses = ["Pending", "Under Review", "Approved", "Rejected", "Additional Info Required"];
 
-const data = {
-    users: [
-        { id: "USR001", name: "Ananya Rao", email: "ananya.rao@example.com", role: ENTREPRENEUR, status: "Active" },
-        { id: "USR002", name: "Kabir Sen", email: "kabir.sen@example.com", role: ENTREPRENEUR, status: "Active" },
-        { id: "USR003", name: "Meera Kulkarni", email: "meera.kulkarni@example.com", role: ENTREPRENEUR, status: "Active" },
-        { id: "USR004", name: "Vikram Das", email: "vikram.das@example.com", role: ENTREPRENEUR, status: "Inactive" },
-        { id: "USR005", name: "Priya Nair", email: "priya.nair@example.com", role: OFFICER, status: "Active", departmentId: "DEP001" },
-        { id: "USR006", name: "Arjun Patel", email: "arjun.patel@example.com", role: OFFICER, status: "Active", departmentId: "DEP002" },
-        { id: DEMO_ADMIN_ID, name: "Neha Iyer", email: "neha.iyer@example.com", role: "Administrator", status: "Active" }
-    ],
-    departments: [
-        { id: "DEP001", name: "Department of Industries", description: "Registers industrial units and reviews factory license applications." },
-        { id: "DEP002", name: "Pollution Control Board", description: "Reviews environmental clearance and monitors emissions compliance." },
-        { id: "DEP003", name: "Urban Development Department", description: "Reviews site development and industrial building plans." }
-    ],
-    categories: [
-        {
-            id: "APR001", name: "Factory License", departmentId: "DEP001",
-            description: "License for operating an industrial facility.",
-            documents: "Registration certificate, site layout"
-        },
-        {
-            id: "APR002", name: "Environmental Clearance", departmentId: "DEP002",
-            description: "Review of a project's environmental impact.",
-            documents: "Project report, environmental impact assessment"
-        },
-        {
-            id: "APR003", name: "Building Plan Approval", departmentId: "DEP003",
-            description: "Review of plans for an industrial building.",
-            documents: "Site ownership proof, building plans"
-        }
-    ],
-    industries: [
-        { id: "IND001", name: "BluePeak Textiles", ownerId: "USR001" },
-        { id: "IND002", name: "GreenArc Components", ownerId: "USR002" },
-        { id: "IND003", name: "Cedarline Packaging", ownerId: "USR003" },
-        { id: "IND004", name: "Ironbrook Tools", ownerId: "USR004" }
-    ],
-    requirements: [
-        { id: "CMP001", industryId: "IND001", requirement: "Factory license renewal", dueDate: "2027-01-15", description: "Provide the current safety inspection report." },
-        { id: "CMP002", industryId: "IND002", requirement: "Emissions monitoring", dueDate: "2027-01-31", description: "File the quarterly monitoring report." },
-        { id: "CMP003", industryId: "IND003", requirement: "Building plan compliance", dueDate: "2027-02-12", description: "Provide the signed site inspection checklist." }
-    ],
-    schemes: [
-        {
-            id: "SCH001", name: "Clean Manufacturing Grant", description: "Supports upgrades that reduce industrial energy use.",
-            eligibility: "Registered small manufacturing units", benefits: "Partial reimbursement for eligible equipment"
-        },
-        {
-            id: "SCH002", name: "Industrial Skills Programme", description: "Supports workforce training for new industrial units.",
-            eligibility: "Newly registered industrial units", benefits: "Subsidised training and safety certification"
-        }
-    ],
-    applications: [
-        { id: "APP101", entrepreneurId: "USR001", industryId: "IND001", categoryId: "APR001", submitted: "2026-12-07", status: "Pending" },
-        { id: "APP102", entrepreneurId: "USR002", industryId: "IND002", categoryId: "APR002", submitted: "2026-12-05", status: "Under Review" },
-        { id: "APP103", entrepreneurId: "USR003", industryId: "IND003", categoryId: "APR003", submitted: "2026-12-02", status: "Approved" },
-        { id: "APP104", entrepreneurId: "USR004", industryId: "IND004", categoryId: "APR001", submitted: "2026-11-30", status: "Rejected" },
-        { id: "APP105", entrepreneurId: "USR002", industryId: "IND002", categoryId: "APR003", submitted: "2026-11-26", status: "Pending" }
-    ]
-};
+let data = { users: [], departments: [], categories: [], industries: [], requirements: [], schemes: [], applications: [] };
 
-const idPrefixes = { departments: "DEP", categories: "APR", requirements: "CMP", schemes: "SCH" };
-const nextNumbers = Object.fromEntries(Object.entries(idPrefixes).map(([collection, prefix]) => [
-    collection, Math.max(0, ...data[collection].map(record => Number(record.id.slice(prefix.length)))) + 1
-]));
-
-function nextId(collection) {
-    return idPrefixes[collection] + String(nextNumbers[collection]).padStart(3, "0");
+async function loadData() {
+    data = await api("/api/admin/data");
+    refreshTables();
 }
 
 function findRecord(collection, id) {
@@ -143,74 +81,6 @@ function recordName(collection, id) {
 
 function normalize(value) {
     return value.trim().toLowerCase();
-}
-
-function hasDuplicate(collection, field, values, original, match = () => true) {
-    return data[collection].some(record => record.id !== original?.id && match(record)
-        && normalize(record[field]) === normalize(values[field]));
-}
-
-function isValidDate(value) {
-    if (!/^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value)) return false;
-    const date = new Date(value + "T00:00:00Z");
-    return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
-}
-
-function validateRecord(collection, values, original) {
-    if (collection === "users") {
-        if (hasDuplicate(collection, "email", values, original)) {
-            return ["email", "That email address already belongs to another user."];
-        }
-        if (original.id === DEMO_ADMIN_ID && (values.role !== original.role || values.status !== "Active")) {
-            return ["role", "The demonstration administrator must remain active and keep the Administrator role."];
-        }
-        if (!roles.includes(values.role)) return ["role", "Select a valid role."];
-        if (!accountStatuses.includes(values.status)) return ["status", "Select a valid account status."];
-        if (values.role !== ENTREPRENEUR && (data.industries.some(industry => industry.ownerId === original.id)
-            || data.applications.some(application => application.entrepreneurId === original.id))) {
-            return ["role", "This user must remain an entrepreneur because they own an industry or have applications."];
-        }
-        if (values.role === OFFICER && !findRecord("departments", values.departmentId)) {
-            return ["departmentId", "Select a valid department for the department officer."];
-        }
-    }
-    if (collection === "departments" && hasDuplicate(collection, "name", values, original)) {
-        return ["name", "A department with that name already exists."];
-    }
-    if (collection === "categories") {
-        if (!findRecord("departments", values.departmentId)) {
-            return ["departmentId", "Select a valid responsible department."];
-        }
-        if (original && values.departmentId !== original.departmentId
-            && data.applications.some(application => application.categoryId === original.id)) {
-            return ["departmentId", "This department cannot change because applications are already assigned to this category."];
-        }
-        if (hasDuplicate(collection, "name", values, original, record => record.departmentId === values.departmentId)) {
-            return ["name", "An approval category with that name already exists in this department."];
-        }
-    }
-    if (collection === "requirements") {
-        if (!findRecord("industries", values.industryId)) return ["industryId", "Select a valid industry."];
-        if (!isValidDate(values.dueDate)) return ["dueDate", "Enter a valid due date."];
-    }
-    if (collection === "schemes" && hasDuplicate(collection, "name", values, original)) {
-        return ["name", "A government scheme with that name already exists."];
-    }
-    return null;
-}
-
-function saveRecord(collection, values, original) {
-    if (collection === "users" && values.role !== OFFICER) values.departmentId = null;
-    if (original) {
-        Object.assign(original, values);
-    } else {
-        data[collection].push({ id: nextId(collection), ...values });
-        nextNumbers[collection] += 1;
-    }
-}
-
-function removeScheme(id) {
-    data.schemes = data.schemes.filter(scheme => scheme.id !== id);
 }
 
 function applicationDetails(application) {
@@ -234,7 +104,7 @@ function formatDate(value) {
 
 const statusStyles = {
     Pending: "pending", "Under Review": "review", Approved: "approved",
-    Rejected: "rejected", Active: "approved", Inactive: "inactive"
+    Rejected: "rejected", Active: "approved", Inactive: "inactive", "Additional Info Required": "awaiting-info"
 };
 
 function element(tag, text, className) {
@@ -263,7 +133,7 @@ const tableViews = {
         search: record => [record.name, record.email],
         actions: record => [
             ["view", "View"], ["edit", "Edit"],
-            ...(record.id === DEMO_ADMIN_ID ? [] : [["toggle", record.status === "Active" ? "Deactivate" : "Activate"]])
+            ...(record.id === CURRENT_ADMIN_ID ? [] : [["toggle", record.status === "Active" ? "Deactivate" : "Activate"]])
         ]
     },
     departments: {
@@ -287,7 +157,7 @@ const tableViews = {
     },
     applications: {
         collection: "applications", label: "Application", cells: applicationCells,
-        actions: () => [["view", "View"]]
+        actions: record => [["view", "View"], ...(record.status === "Pending" ? [["assign", "Assign"]] : [])]
     }
 };
 
@@ -389,7 +259,7 @@ function renderTable(sectionId, announce = false) {
 }
 
 function renderDashboard() {
-    const counts = {
+    const counts = data.stats ?? {
         users: data.users.length,
         departments: data.departments.length,
         applications: data.applications.length,
@@ -421,7 +291,7 @@ Object.entries(tableControls).forEach(([id, controls]) => {
 
 const formFields = {
     users: [
-        ["name", "Full name"], ["email", "Email address", "email"],
+        ["name", "Full name"], ["email", "Email address", "email"], ["phone", "Phone", "tel"],
         ["role", "Role", "select", () => choiceOptions(roles)],
         ["departmentId", "Department", "select", () => recordOptions("departments")],
         ["status", "Account status", "select", () => choiceOptions(accountStatuses)]
@@ -467,7 +337,7 @@ function createField([key, label, type = "text", options], value, { readOnly = f
     const control = element(type === "select" || type === "textarea" ? type : "input");
     control.id = id;
     control.name = key;
-    control.required = !readOnly;
+    control.required = !readOnly && key !== "phone";
     control.disabled = disabled;
     if (type === "select") {
         setOptions(control, options(), "Select " + label.toLowerCase(), value);
@@ -497,19 +367,19 @@ function syncUserDepartment(fields) {
 
 function populateForm(collection, original) {
     const idLabels = { users: "User", departments: "Department", categories: "Approval", requirements: "Compliance", schemes: "Scheme" };
-    createField(["id", idLabels[collection] + " ID"], original?.id ?? nextId(collection), { readOnly: true });
-    const isDemoAdmin = original?.id === DEMO_ADMIN_ID;
+    createField(["id", idLabels[collection] + " ID"], original?.id ?? "Assigned after saving", { readOnly: true });
+    const isCurrentAdmin = original?.id === CURRENT_ADMIN_ID;
     const fields = Object.fromEntries(formFields[collection].map(definition => {
         const key = definition[0];
-        const disabled = isDemoAdmin && (key === "role" || key === "status");
+        const disabled = isCurrentAdmin && (key === "role" || key === "status");
         return [key, createField(definition, original?.[key], { disabled })];
     }));
 
     if (collection === "users") {
         syncUserDepartment(fields);
         fields.role.control.addEventListener("change", () => syncUserDepartment(fields));
-        if (isDemoAdmin) {
-            modalContent.append(element("p", "The demonstration administrator must keep the Administrator role and remain active."));
+        if (isCurrentAdmin) {
+            modalContent.append(element("p", "Your account must keep the Administrator role and remain active."));
         }
     }
     return fields;
@@ -521,6 +391,7 @@ function showDetails(collection, record) {
         details = [
             ["User ID", record.id], ["Full name", record.name], ["Email address", record.email], ["Role", record.role]
         ];
+        if (record.phone) details.push(["Phone", record.phone]);
         if (record.role === OFFICER) details.push(["Department", recordName("departments", record.departmentId)]);
         details.push(["Account status", statusBadge(record.status)]);
     } else {
@@ -528,8 +399,12 @@ function showDetails(collection, record) {
         details = [
             ["Application ID", record.id], ["Entrepreneur name", application.entrepreneur], ["Industry name", application.industry],
             ["Approval type", application.approval], ["Responsible department", application.department],
-            ["Submission date", formatDate(record.submitted)], ["Current status", statusBadge(record.status)]
+            ["Submission date", formatDate(record.submitted)], ["Current status", statusBadge(record.status)],
+            ["Assigned officer", record.officerName || "Unassigned"], ["Project description", record.description || "Unavailable"],
+            ["Officer remarks", record.remarks || "None"],
+            ["Supporting documents", record.documents.map(doc => doc.name + " (" + doc.verification + (doc.hasFile ? "" : ", metadata only") + ")").join("\n") || "None"]
         ];
+        if (record.decided) details.push(["Decision date", formatDate(record.decided)]);
     }
 
     const list = element("dl", undefined, "modal-details");
@@ -550,20 +425,25 @@ function openModal(section, view, action, record, trigger) {
     modalSubmit.hidden = action === "view";
     modalCancel.hidden = action === "view";
 
-    const title = { add: "Add", edit: "Edit", view: "View", remove: "Remove" }[action];
+    const title = { add: "Add", edit: "Edit", view: "View", remove: "Remove", assign: "Assign" }[action];
     modalHeading.textContent = title + " " + view.label;
 
     if (action === "view") {
         showDetails(view.collection, record);
     } else if (action === "remove") {
         const message = element("p");
-        message.append("Remove ", element("strong", record.name), " from the prototype?");
+        message.append("Remove ", element("strong", record.name), "?");
         modalContent.append(message);
+    } else if (action === "assign") {
+        const options = () => data.users.filter(user => user.role === OFFICER && user.status === "Active"
+            && user.departmentId === record.departmentId).map(user => [user.id, user.name]);
+        modalContent.append(element("p", record.id + (options().length ? "" : " has no eligible officers.")));
+        modalState.fields = { officerId: createField(["officerId", "Officer", "select", options], record.officerId) };
     } else {
         modalState.fields = populateForm(view.collection, record);
     }
 
-    modalSubmit.textContent = { add: "Add", edit: "Save", remove: "Remove" }[action] ?? "";
+    modalSubmit.textContent = { add: "Add", edit: "Save", remove: "Remove", assign: "Assign" }[action] ?? "";
     dialog.showModal();
     dialog.querySelector(".modal-body").scrollTop = 0;
     if (action === "view") {
@@ -586,10 +466,12 @@ function restoreFocus(section, trigger, id) {
 }
 
 dialog.querySelectorAll("[data-dismiss]").forEach(button => {
-    button.addEventListener("click", () => dialog.close());
+    button.addEventListener("click", () => { if (!modalState?.submitting) dialog.close(); });
 });
 
+dialog.addEventListener("cancel", event => { if (modalState?.submitting) event.preventDefault(); });
 dialog.addEventListener("close", () => {
+    if (dialog.open || !modalState) return;
     const { section, trigger, record } = modalState;
     modalState = undefined;
     restoreFocus(section, trigger, record?.id);
@@ -602,7 +484,7 @@ function fieldValues(fields) {
 function validateFields(fields, values) {
     for (const [key, { control, label }] of Object.entries(fields)) {
         if (control.disabled) continue;
-        if (!values[key]) return [key, label + " is required."];
+        if (control.required && !values[key]) return [key, label + " is required."];
         if (control.validity.typeMismatch) return [key, "Enter a valid email address."];
     }
     return null;
@@ -625,57 +507,70 @@ function showFieldError(fields, [key, message]) {
     control.focus();
 }
 
-modalForm.addEventListener("submit", event => {
+modalForm.addEventListener("submit", async event => {
     event.preventDefault();
     if (!dialog.open || modalState.submitting || modalState.action === "view") return;
-
     const { view, action, record, fields } = modalState;
-    let values;
+    const values = fields && fieldValues(fields);
     if (fields) {
         clearErrors(fields);
-        values = fieldValues(fields);
-        const error = validateFields(fields, values) || validateRecord(view.collection, values, record);
+        const error = validateFields(fields, values);
         if (error) {
             showFieldError(fields, error);
             return;
         }
     }
-
     modalState.submitting = true;
     modalSubmit.disabled = true;
-    if (action === "remove") {
-        removeScheme(record.id);
-    } else {
-        saveRecord(view.collection, values, record);
+    const path = "/api/admin/records/" + view.collection + (record ? "/" + encodeURIComponent(record.id) : "");
+    try {
+        if (action === "assign") {
+            await api("/api/admin/applications/" + encodeURIComponent(record.id) + "/assignment", "PATCH", values);
+        } else {
+            await api(path, { add: "POST", edit: "PATCH", remove: "DELETE" }[action], values);
+        }
+    } catch (error) {
+        modalError.textContent = error.message;
+        modalState.submitting = false;
+        modalSubmit.disabled = false;
+        return;
     }
-
-    refreshTables();
+    const outcome = { add: "added", edit: "updated", remove: "removed", assign: "assigned" }[action];
+    let message = view.label + " " + outcome + ".";
+    try {
+        await loadData();
+    } catch (error) {
+        message = "Change saved. Refresh to update the tables. " + error.message;
+    }
     dialog.close();
-    const outcome = { add: "added", edit: "updated", remove: "removed" }[action];
-    showFeedback(view.label + " " + outcome + " in the prototype.");
+    showFeedback(message);
 });
 
-document.querySelector(".main-content").addEventListener("click", event => {
+document.querySelector(".main-content").addEventListener("click", async event => {
     const trigger = event.target.closest("button[data-action]");
     if (!trigger) return;
-
     const section = trigger.closest(".admin-section");
     const view = tableViews[section.id];
     const { action } = trigger.dataset;
     const id = trigger.closest("tr")?.dataset.record;
     const record = id && findRecord(view.collection, id);
-
-    if (action === "toggle") {
-        if (!record || record.id === DEMO_ADMIN_ID) return;
-        record.status = record.status === "Active" ? "Inactive" : "Active";
-        refreshTables();
-        restoreFocus(section, trigger, id);
-        showFeedback("Account " + (record.status === "Active" ? "activated" : "deactivated") + " in the prototype.");
-    } else {
+    if (action !== "toggle") {
         openModal(section, view, action, record, trigger);
+        return;
+    }
+    if (!record || trigger.disabled) return;
+    trigger.disabled = true;
+    try {
+        const status = record.status === "Active" ? "Inactive" : "Active";
+        await api("/api/admin/records/users/" + encodeURIComponent(id), "PATCH", { status });
+        showFeedback("Account " + (status === "Active" ? "activated" : "deactivated") + ".");
+        await loadData();
+        restoreFocus(section, trigger, id);
+    } catch (error) {
+        showFeedback(error.message);
+        trigger.disabled = false;
     }
 });
 
-refreshTables();
 showSection(location.hash);
-
+loadData().catch(error => showFeedback(error.message));

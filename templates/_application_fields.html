@@ -1,0 +1,83 @@
+
+<section class="page-heading">
+    <h1>{{ "Provide Additional Information" if resubmission else "New Approval Application" }}</h1>
+    {% if resubmission %}<p>{{ resubmission.application_id }} &middot; {{ resubmission.approval_name }}</p>
+    {% else %}<p>Choose a registered industry and upload the required supporting documents.</p>{% endif %}
+</section>
+
+{% if not resubmission and not industries %}
+<section class="form-section">
+    <p>Create an industry profile before submitting an application.</p>
+    <p><a href="{{ url_for('dashboard', view='industries') }}">Go to My Industry</a></p>
+</section>
+{% elif not resubmission and not categories %}
+<section class="form-section"><p>No approval categories are currently available.</p></section>
+{% else %}
+<form id="applicationForm" method="post" enctype="multipart/form-data"
+      action="{{ url_for('entrepreneur.resubmit', application_id=resubmission.application_id) if resubmission else url_for('entrepreneur.submit_application') }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    {% if resubmission %}
+    <section class="form-section">
+        <div class="section-heading"><div class="section-number">01</div><div><h3>Requested Corrections</h3><p>{{ resubmission.industry_name }} &middot; {{ resubmission.department_name }}</p></div></div>
+        <p class="officer-request">{{ resubmission.remarks }}</p>
+        <div class="form-group"><label for="responseNote">Describe your corrections *</label>
+            <textarea id="responseNote" name="responseNote" maxlength="1000" rows="4" required></textarea>
+        </div>
+    </section>
+    {% else %}
+    <input type="hidden" name="submissionToken" value="{{ submission_token }}">
+    <section class="form-section">
+        <div class="section-heading"><div class="section-number">01</div><div><h3>Industry Information</h3><p>Select one of your registered industries.</p></div></div>
+        <div class="form-grid">
+            <div class="form-group full-width">
+                <label for="industryId">Industry Name *</label>
+                <select id="industryId" name="industryId" required>
+                    <option value="">Select industry</option>
+                    {% for industry in industries %}<option value="{{ industry.id }}">{{ industry.name }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="form-group"><label for="industryType">Industry Type</label><input id="industryType" readonly></div>
+            <div class="form-group"><label for="registrationNumber">Registration Number</label><input id="registrationNumber" readonly></div>
+            <div class="form-group"><label for="industryLocation">Industry Location</label><input id="industryLocation" readonly></div>
+            <p class="full-width"><a href="{{ url_for('dashboard', view='industries') }}">Manage industry profiles</a></p>
+        </div>
+    </section>
+    <section class="form-section">
+        <div class="section-heading"><div class="section-number">02</div><div><h3>Approval Details</h3><p>Select the approval required for your industry.</p></div></div>
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="approvalId">Approval Type *</label>
+                <select id="approvalId" name="approvalId" required>
+                    <option value="">Select approval</option>
+                    {% for category in categories %}<option value="{{ category.id }}">{{ category.name }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="form-group"><label for="department">Concerned Department</label><input id="department" readonly></div>
+            <div class="form-group full-width">
+                <label for="projectDescription">Project Description *</label>
+                <textarea id="projectDescription" name="projectDescription" rows="4" maxlength="2000" required></textarea>
+            </div>
+        </div>
+    </section>
+    {% endif %}
+    <section class="form-section">
+        <div class="section-heading"><div class="section-number">{{ "02" if resubmission else "03" }}</div><div><h3>Supporting Documents</h3><p>Use PDF, PNG, or JPEG files. The default limit is 4 MB per file and 20 MB per submission.</p></div></div>
+        <div class="upload-area checklist-upload">
+            <p id="checklist-empty">Select an approval type to see its checklist.</p>
+            <div id="documentChecklist"></div>
+        </div>
+    </section>
+    {% if not resubmission %}
+    <section class="declaration">
+        <input type="checkbox" id="declaration" name="declaration" value="accepted" required>
+        <label for="declaration">I confirm that the information provided above is accurate and the submitted documents are valid.</label>
+    </section>
+    {% endif %}
+    <p class="form-feedback" id="form-feedback" role="status"></p>
+    <div class="form-actions">
+        {% if not resubmission %}<button type="button" id="draftButton" class="secondary-button">Save as Draft</button>{% endif %}
+        <button type="submit" class="submit-button">{{ "Submit Corrections" if resubmission else "Submit Application" }}</button>
+    </div>
+</form>
+<script type="application/json" id="application-data">{{ form_data|tojson }}</script>
+{% endif %}

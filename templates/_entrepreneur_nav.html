@@ -1,0 +1,8 @@
+<button type="button" class="owner-menu" aria-expanded="false" aria-controls="owner-navigation">Menu</button>
+<nav class="navigation" id="owner-navigation" aria-label="Entrepreneur sections">
+    {% for key, label in [("", "Dashboard"), ("industries", "My Industry"), ("apply", "Apply for Approval"), ("applications", "My Applications"), ("compliance", "Compliance"), ("schemes", "Government Schemes")] %}
+    {% set current = (request.endpoint == 'application' and key == 'apply') or (request.endpoint == 'dashboard' and key == view|default('')) %}
+    <a href="{{ url_for('application') if key == 'apply' else url_for('dashboard', view=key) }}"
+       class="nav-link{% if current %} active{% endif %}"{% if current %} aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+</nav>

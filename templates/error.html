@@ -1,0 +1,7 @@
+{% extends "_auth.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<h1>{{ title }}</h1>
+<p role="alert">{{ message }}</p>
+<p><a href="{{ url_for(role_home[g.user.role]) if g.user else url_for('auth.login') }}">Return to {{ 'dashboard' if g.user else 'sign in' }}</a></p>
+{% endblock %}

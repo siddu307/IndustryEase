@@ -1,0 +1,23 @@
+{% extends "_auth.html" %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+<h1>Notifications{% set unread = unread_count() %}{% if unread %} ({{ unread }} unread){% endif %}</h1>
+<p><a href="{{ url_for(role_home[g.user.role]) }}">Back to dashboard</a></p>
+{% for record in records %}
+<article class="notification-item{% if not record.is_read %} unread{% endif %}">
+    <p>{{ record.message }}</p>
+    <small>{{ record.created_at[:10]|display_date }} {{ record.created_at[11:16] }} UTC{% if not record.is_read %} &middot; Unread{% endif %}</small>
+    {% if record.application_id and g.user.role == 'entrepreneur' %}
+    <p><a href="{{ url_for('dashboard', view='applications', application=record.application_id) }}">View application</a></p>
+    {% elif record.application_id and g.user.role == 'department_officer' %}
+    <p><a href="{{ url_for('officer_dashboard', _anchor='assigned-applications') }}">View assigned applications</a></p>
+    {% endif %}
+    {% if not record.is_read %}
+    <form method="post" action="{{ url_for('notifications.mark_read', notification_id=record.notification_id) }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <button type="submit">Mark as read</button>
+    </form>
+    {% endif %}
+</article>
+{% else %}<p>You have no notifications.</p>{% endfor %}
+{% endblock %}

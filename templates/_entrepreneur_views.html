@@ -1,0 +1,92 @@
+{% set status_styles = {'pending':'pending', 'under_review':'review', 'approved':'approved', 'rejected':'rejected', 'additional_info_required':'awaiting-info'} %}
+
+{% if view == 'industries' %}
+<section class="panel owner-panel" aria-labelledby="industries-heading">
+    <div class="panel-heading">
+        <h3 id="industries-heading">My Industry</h3>
+        <button class="owner-button" type="button" id="new-industry">New Industry</button>
+    </div>
+    {% for industry in industries %}
+    <article class="owner-record">
+        <h4>{{ industry.name }}</h4>
+        <p>{{ industry.type or 'Type not set' }} &middot; {{ industry.location or 'Location not set' }}</p>
+        <p>Registration number: {{ industry.registration or 'Not set' }}</p>
+        <button type="button" class="owner-secondary" data-edit-industry="{{ industry.id }}">Edit details</button>
+    </article>
+    {% else %}<p>No industries are registered to your account.</p>{% endfor %}
+    <form id="industry-form" class="owner-fields owner-record" hidden>
+        <h4 id="industry-form-heading">Add Industry</h4>
+        <label for="industry-name">Industry name</label><input id="industry-name" name="name" maxlength="150" required>
+        <label for="industry-type">Industry type</label><input id="industry-type" name="type" list="industry-types" maxlength="80" required>
+        <datalist id="industry-types"><option>Manufacturing</option><option>Food Processing</option><option>Textile</option><option>Information Technology</option><option>Chemical Industry</option><option>Other</option></datalist>
+        <label for="industry-location">Location</label><input id="industry-location" name="location" maxlength="200" required>
+        <label for="industry-registration">Registration number</label><input id="industry-registration" name="registration" maxlength="80" required>
+        <div class="owner-controls"><button class="owner-button" type="submit">Save Industry</button>
+            <button class="owner-secondary" type="button" id="cancel-industry">Cancel</button></div>
+        <p role="status" id="industry-feedback"></p>
+    </form>
+    <script type="application/json" id="industry-data">{{ industries|tojson }}</script>
+</section>
+{% elif view == 'applications' %}
+<section class="panel owner-panel" aria-labelledby="applications-heading">
+    <div class="panel-heading"><h3 id="applications-heading">My Applications</h3>
+        <a href="{{ url_for('application') }}">New Application</a>
+    </div>
+    <form method="get" class="owner-controls" role="search">
+        <input type="hidden" name="view" value="applications">
+        <label for="tracking-search">Search applications</label>
+        <input id="tracking-search" type="search" name="q" value="{{ request.args.get('q', '') }}" maxlength="150">
+        <label for="tracking-status">Status</label>
+        <select id="tracking-status" name="status">
+            <option value="">All statuses</option>
+            {% for key, label in statuses.items() %}<option value="{{ key }}"{% if key == selected_status %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+        <button class="owner-button" type="submit">Filter</button>
+    </form>
+    {% for record in applications %}
+    <details class="owner-record" id="{{ record.id }}"{% if record.id == selected_id %} open{% endif %}>
+        <summary><strong>{{ record.id }} &middot; {{ record.approval }}</strong>
+            <span class="status {{ status_styles[record.statusCode] }}">{{ record.status }}</span>
+        </summary>
+        <dl class="owner-details">
+            <dt>Industry</dt><dd>{{ record.industry }}</dd>
+            <dt>Department</dt><dd>{{ record.department }}</dd>
+            <dt>Assigned officer</dt><dd>{{ record.officerName or 'Unassigned' }}</dd>
+            <dt>Submitted</dt><dd>{{ record.submitted|display_date }}</dd>
+            {% if record.decided %}<dt>Decision date</dt><dd>{{ record.decided|display_date }}</dd>{% endif %}
+            {% if record.description %}<dt>Project description</dt><dd>{{ record.description }}</dd>{% endif %}
+            {% if record.remarks %}<dt>Officer remarks</dt><dd>{{ record.remarks }}</dd>{% endif %}
+            {% if record.responseNote %}<dt>Corrections submitted</dt><dd>{{ record.responseNote }}</dd>{% endif %}
+        </dl>
+        <h4>Supporting documents</h4>
+        <ul class="owner-documents">
+        {% for doc in record.documents %}
+            <li>
+                {% if doc.download %}<a href="{{ doc.download }}">{{ doc.name }}</a>{% else %}{{ doc.name }} (metadata only){% endif %}
+                &middot; {{ doc.verification }}
+            </li>
+        {% else %}<li>No documents attached.</li>{% endfor %}
+        </ul>
+        {% if record.statusCode == 'additional_info_required' %}
+        <a class="owner-button" href="{{ url_for('application', resubmit=record.id) }}">Provide Additional Information</a>
+        {% endif %}
+    </details>
+    {% else %}<p>No applications match these filters.</p>{% endfor %}
+</section>
+{% elif view == 'compliance' %}
+<section class="panel owner-panel" aria-label="Compliance">
+    <div class="panel-heading"><h3>Compliance Requirements</h3></div>
+    {% for item in compliance %}
+    <article class="owner-record"><h4>{{ item.requirement }}</h4><p>{{ item.industry_name }} &middot; Due {{ item.due_date|display_date }}</p><p>{{ item.description }}</p></article>
+    {% else %}<p>No compliance requirements were found for your industries.</p>{% endfor %}
+</section>
+{% elif view == 'schemes' %}
+<section class="panel owner-panel" aria-label="Government schemes">
+    <div class="panel-heading"><h3>Government Schemes</h3></div>
+    {% for item in schemes %}
+    <article class="owner-record"><h4>{{ item.scheme_name }}</h4><p>{{ item.description }}</p>
+        <dl class="owner-details"><dt>Eligibility</dt><dd>{{ item.eligibility }}</dd><dt>Benefits</dt><dd>{{ item.benefits }}</dd></dl>
+    </article>
+    {% else %}<p>No government schemes are available.</p>{% endfor %}
+</section>
+{% endif %}

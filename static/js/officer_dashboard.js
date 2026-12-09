@@ -1,57 +1,18 @@
-const officer = { id: "USR005", name: "Priya Nair", departmentId: "DEP001" };
-const departments = {
-    DEP001: "Department of Industries"
-};
-const categories = {
-    // Use the same Factory License checklist as the Administrator's sample category.
-    APR001: {
-        name: "Factory License", departmentId: "DEP001",
-        requiredDocuments: { registration: "Registration certificate", layout: "Site layout" }
-    }
-};
-const entrepreneurs = {
-    USR001: { name: "Ananya Rao", email: "ananya.rao@example.com" },
-    USR004: { name: "Vikram Das", email: "vikram.das@example.com" }
-};
-const industries = {
-    IND001: { name: "BluePeak Textiles", type: "Manufacturing", location: "Coimbatore, Tamil Nadu" },
-    IND004: { name: "Ironbrook Tools", type: "Manufacturing", location: "Pune, Maharashtra" }
-};
+import { api } from "./portal.js";
 
-// APP101 and APP104 retain the Administrator's initial sample data.
-// APP106 and APP107 show the other review states for this same department.
-// The prototype assumes that both existing Department of Industries applications are assigned to Priya.
-const applications = [
-    {
-        id: "APP101", officerId: "USR005", entrepreneurId: "USR001", industryId: "IND001",
-        categoryId: "APR001", submitted: "2026-12-07", status: "Pending",
-        documents: [
-            { id: "registration", name: "Registration certificate", type: "PDF", verification: "Not Verified" },
-            { id: "layout", name: "Site layout", type: "PDF", verification: "Not Verified" }
-        ]
-    },
-    {
-        id: "APP104", officerId: "USR005", entrepreneurId: "USR004", industryId: "IND004",
-        categoryId: "APR001", submitted: "2026-11-30", status: "Rejected"
-    },
-    {
-        id: "APP106", officerId: "USR005", entrepreneurId: "USR004", industryId: "IND004",
-        categoryId: "APR001", submitted: "2026-12-03", status: "Under Review",
-        documents: [
-            { id: "registration", name: "Registration certificate", type: "PDF", verification: "Verified" },
-            { id: "layout", name: "Site layout", type: "PDF", verification: "Not Verified" }
-        ]
-    },
-    {
-        id: "APP107", officerId: "USR005", entrepreneurId: "USR001", industryId: "IND001",
-        categoryId: "APR001", submitted: "2026-11-20", status: "Approved", decided: "2026-11-25",
-        remarks: "The registration certificate and site layout met the requirements for this sample review.",
-        documents: [
-            { id: "registration", name: "Registration certificate", type: "PDF", verification: "Verified" },
-            { id: "layout", name: "Site layout", type: "PDF", verification: "Verified" }
-        ]
-    }
-];
+const officer = { id: document.body.dataset.user, name: document.body.dataset.officerName, departmentId: document.body.dataset.department };
+let departments = {};
+let categories = {};
+let entrepreneurs = {};
+let industries = {};
+let assigned = [];
+
+async function loadAssignments() {
+    const records = await api("/api/officer/data");
+    ({ departments, categories, entrepreneurs, industries, applications: assigned } = records);
+    document.getElementById("officer-department").textContent = departments[officer.departmentId] ?? "";
+    refreshApplicationViews();
+}
 
 const UNDER_REVIEW = "Under Review";
 const AWAITING_INFO = "Additional Info Required";
@@ -59,6 +20,8 @@ const statusStyles = {
     Pending: "pending", [UNDER_REVIEW]: "review", Approved: "approved", Rejected: "rejected", [AWAITING_INFO]: "awaiting-info"
 };
 const verificationStyles = { "Not Verified": "pending", Verified: "approved", Invalid: "rejected" };
+const statusCodes = { [UNDER_REVIEW]: "under_review", Approved: "approved", Rejected: "rejected", [AWAITING_INFO]: "additional_info_required" };
+const verificationCodes = { "Not Verified": "not_verified", Verified: "verified", Invalid: "invalid" };
 const transitions = { Pending: [UNDER_REVIEW], [UNDER_REVIEW]: ["Approved", "Rejected", AWAITING_INFO] };
 const remarksLimit = 1000;
 const dateFormat = new Intl.DateTimeFormat("en-GB", {
@@ -80,15 +43,15 @@ function canEditReview(application) {
 function requiredDocuments(application) {
     const documents = application.documents ?? [];
     return Object.entries(categories[application.categoryId]?.requiredDocuments ?? {}).map(([id, name]) => ({
-        name, record: documents.find(document => document.id === id)
+        name, record: documents.find(document => document.requirementId === id)
     }));
 }
 
 function approvalError(application) {
     const required = requiredDocuments(application);
     if (required.length === 0) return "The required document checklist is unavailable.";
-    const missing = required.filter(document => !document.record);
-    if (missing.length) return "Required documents are missing: " + missing.map(document => document.name).join(", ") + ".";
+    const missing = required.filter(document => !document.record?.hasFile);
+    if (missing.length) return "Valid uploaded files are required for: " + missing.map(document => document.name).join(", ") + ".";
     if (required.some(document => document.record.verification === "Invalid")) {
         return "Resolve invalid required documents before approving.";
     }
@@ -120,35 +83,13 @@ function transitionError(application, nextStatus, remarks) {
     return remarksError(remarks, nextStatus) || (nextStatus === "Approved" ? approvalError(application) : "");
 }
 
-function recordTransition(application, nextStatus, remarks = "") {
-    const trimmedRemarks = remarks.trim();
-    const error = transitionError(application, nextStatus, trimmedRemarks);
-    if (error) return error;
-    application.status = nextStatus;
-    if (nextStatus !== UNDER_REVIEW) application.remarks = trimmedRemarks;
-    if (isProcessed(application)) {
-        const today = new Date();
-        application.decided = [today.getFullYear(), today.getMonth() + 1, today.getDate()]
-            .map(part => String(part).padStart(2, "0")).join("-");
-    }
-    return "";
+function applicationPath(application) {
+    return "/api/officer/applications/" + encodeURIComponent(application.id);
 }
 
-function changeVerification(application, documentId, verification) {
-    if (!canEditReview(application)) return "Documents can only be changed while an assigned application is under review.";
-    const document = (application.documents ?? []).find(record => record.id === documentId);
-    if (!document || !Object.hasOwn(verificationStyles, verification)) return "Select a valid document verification status.";
-    document.verification = verification;
-    return "";
-}
-
-function saveReviewRemarks(application, remarks) {
-    if (!canEditReview(application)) return "Remarks can only be saved while an assigned application is under review.";
-    const trimmedRemarks = remarks.trim();
-    const error = remarksError(trimmedRemarks);
-    if (error) return error;
-    application.remarks = trimmedRemarks;
-    return "";
+async function persist(application, path, method, body) {
+    const { application: updated } = await api(applicationPath(application) + path, method, body);
+    Object.assign(application, updated);
 }
 
 function formatDate(value) {
@@ -165,8 +106,6 @@ function element(tag, text, className) {
 function statusBadge(status) {
     return element("span", status, "status " + statusStyles[status]);
 }
-
-const assigned = applications.filter(isAssigned).sort((first, second) => second.submitted.localeCompare(first.submitted));
 
 const navigation = document.getElementById("officer-navigation");
 const menuToggle = document.querySelector(".menu-toggle");
@@ -307,22 +246,23 @@ const confirmDecisionButton = document.getElementById("confirm-decision");
 let currentApplication;
 let reviewOrigin;
 let pendingDecision;
+let updating = false;
 
 const decisionCopy = {
     Approved: {
         heading: "Confirm Approval", button: "Confirm Approval",
         description: "Approval is a final decision. The application will become read-only.",
-        success: "Application approved in the prototype."
+        success: "Application approved."
     },
     Rejected: {
         heading: "Confirm Rejection", button: "Confirm Rejection",
         description: "Rejection is a final decision. The application will become read-only.",
-        success: "Application rejected in the prototype."
+        success: "Application rejected."
     },
     [AWAITING_INFO]: {
         heading: "Request Additional Information", button: "Confirm Request",
-        description: "The application will wait for an entrepreneur response. This prototype does not send a notification.",
-        success: "Additional information requested in the prototype."
+        description: "The application will wait for an entrepreneur response. The entrepreneur will receive an in-app notification.",
+        success: "Additional information requested."
     }
 };
 
@@ -332,7 +272,7 @@ function showFeedback(message, tone = "success") {
 }
 
 function renderDetails(id, fields) {
-    const entries = fields.filter(([, value]) => value !== undefined).map(([label, value]) => {
+    const entries = fields.filter(([, value]) => value != null).map(([label, value]) => {
         const entry = element("div");
         const detail = element("dd");
         detail.append(value);
@@ -358,8 +298,8 @@ function updateVerificationSummary(application) {
 function renderDocuments(application, editable) {
     const documents = application.documents ?? [];
     document.getElementById("document-note").textContent = documents.length
-        ? "Demonstration verification uses sample metadata. No files are attached."
-        : "No sample documents are available for this application.";
+        ? "Download attached files to review them. Metadata-only records have no downloadable file."
+        : "No supporting documents are available for this application.";
     updateVerificationSummary(application);
 
     const rows = documents.map(documentRecord => {
@@ -369,6 +309,13 @@ function renderDocuments(application, editable) {
         detail.append(element("h4", documentRecord.name));
         if (documentRecord.type) detail.append(element("p", "Type: " + documentRecord.type, "review-note"));
         detail.append(badge);
+        if (documentRecord.download) {
+            const download = element("a", "Download file", "document-download");
+            download.href = documentRecord.download;
+            detail.append(download);
+        } else {
+            detail.append(element("p", "Metadata only", "review-note"));
+        }
         row.append(detail);
 
         if (editable) {
@@ -380,19 +327,29 @@ function renderDocuments(application, editable) {
             select.setAttribute("aria-label", documentRecord.name + " verification");
             select.append(...Object.keys(verificationStyles).map(value => new Option(value, value)));
             select.value = documentRecord.verification;
-            select.addEventListener("change", () => {
-                if (!dialog.open || currentApplication !== application || pendingDecision) return;
-                const error = changeVerification(application, documentRecord.id, select.value);
-                if (error) {
+            select.addEventListener("change", async () => {
+                if (!dialog.open || currentApplication !== application || pendingDecision || updating) {
                     select.value = documentRecord.verification;
-                    showFeedback(error, "error");
                     return;
                 }
-
-                badge.textContent = documentRecord.verification;
-                badge.className = "status " + verificationStyles[documentRecord.verification];
-                updateVerificationSummary(application);
-                showFeedback("Document verification updated.");
+                updating = true;
+                select.disabled = true;
+                try {
+                    await persist(application, "/documents/" + encodeURIComponent(documentRecord.id), "PATCH",
+                        { verification: verificationCodes[select.value] });
+                    documentRecord.verification = application.documents.find(item => item.id === documentRecord.id).verification;
+                    badge.textContent = documentRecord.verification;
+                    badge.className = "status " + verificationStyles[documentRecord.verification];
+                    updateVerificationSummary(application);
+                    showFeedback("Document verification saved.");
+                } catch (error) {
+                    select.value = documentRecord.verification;
+                    showFeedback(error.message, "error");
+                } finally {
+                    updating = false;
+                    select.disabled = false;
+                    select.focus({ preventScroll: true });
+                }
             });
             field.append(label, select);
             row.append(field);
@@ -419,7 +376,7 @@ function refreshRemarksEditor() {
     const changed = remarksInput.value !== saved;
     const draft = remarksInput.value.trim();
     document.getElementById("remarks-state").textContent = changed
-        ? "Unsaved changes" : saved ? "Remarks saved in this session" : "No remarks saved";
+        ? "Unsaved changes" : saved ? "Remarks saved" : "No remarks saved";
     document.getElementById("remarks-count").textContent = draft.length + " / " + remarksLimit + " characters";
     saveRemarksButton.disabled = !changed;
     discardRemarksButton.disabled = !changed;
@@ -440,7 +397,8 @@ function renderReview(application) {
         ["Application ID", application.id], ["Approval Type", category.name],
         ["Submission Date", formatDate(application.submitted)], ["Current Status", statusBadge(application.status)],
         ["Responsible Department", departments[category.departmentId]],
-        ["Decision Date", application.decided ? formatDate(application.decided) : undefined]
+        ["Decision Date", application.decided ? formatDate(application.decided) : undefined],
+        ["Project description", application.description], ["Resubmission details", application.responseNote]
     ]);
     renderDetails("entrepreneur-info", [
         ["Entrepreneur Name", entrepreneur.name], ["Email", entrepreneur.email], ["Phone Number", entrepreneur.phone]
@@ -482,7 +440,7 @@ function returnToReview() {
 }
 
 function openConfirmation(nextStatus, trigger) {
-    if (!dialog.open || pendingDecision || !Object.hasOwn(decisionCopy, nextStatus)) return;
+    if (!dialog.open || updating || pendingDecision || !Object.hasOwn(decisionCopy, nextStatus)) return;
     const remarks = remarksInput.value.trim();
     const error = transitionError(currentApplication, nextStatus, remarks);
     if (error) {
@@ -514,7 +472,7 @@ function openConfirmation(nextStatus, trigger) {
 }
 
 function cancelDecision() {
-    if (!pendingDecision) return;
+    if (!pendingDecision || updating) return;
     const { trigger, scrollTop } = pendingDecision;
     pendingDecision = undefined;
     returnToReview();
@@ -522,25 +480,30 @@ function cancelDecision() {
     trigger.focus({ preventScroll: true });
 }
 
-function confirmDecision() {
-    if (!dialog.open || !pendingDecision) return;
+async function confirmDecision() {
+    if (!dialog.open || !pendingDecision || updating) return;
     const { nextStatus, remarks, trigger, scrollTop } = pendingDecision;
-    pendingDecision = undefined;
+    updating = true;
     confirmDecisionButton.disabled = true;
-    const error = recordTransition(currentApplication, nextStatus, remarks);
-    returnToReview();
-
-    if (error) {
-        showFeedback(error, "error");
+    cancelDecisionButton.disabled = true;
+    try {
+        await persist(currentApplication, "/transition", "POST", { status: statusCodes[nextStatus], remarks });
+        refreshApplicationViews();
+        returnToReview();
+        renderReview(currentApplication);
+        showFeedback(decisionCopy[nextStatus].success);
+        reviewBody.scrollTop = 0;
+        reviewHeading.focus();
+    } catch (error) {
+        returnToReview();
+        showFeedback(error.message, "error");
         reviewBody.scrollTop = scrollTop;
         trigger.focus({ preventScroll: true });
-        return;
+    } finally {
+        updating = false;
+        pendingDecision = undefined;
+        cancelDecisionButton.disabled = false;
     }
-    refreshApplicationViews();
-    renderReview(currentApplication);
-    showFeedback(decisionCopy[nextStatus].success);
-    reviewBody.scrollTop = 0;
-    reviewHeading.focus();
 }
 
 document.querySelector(".main-content").addEventListener("click", event => {
@@ -550,36 +513,48 @@ document.querySelector(".main-content").addEventListener("click", event => {
     if (isAssigned(application)) openReview(application, trigger);
 });
 
-document.getElementById("start-review").addEventListener("click", () => {
-    if (!dialog.open || pendingDecision) return;
-    const error = recordTransition(currentApplication, UNDER_REVIEW);
-    if (error) {
-        showFeedback(error, "error");
-        return;
+document.getElementById("start-review").addEventListener("click", async () => {
+    if (!dialog.open || pendingDecision || updating) return;
+    updating = true;
+    try {
+        await persist(currentApplication, "/transition", "POST", { status: "under_review" });
+        refreshApplicationViews();
+        renderReview(currentApplication);
+        showFeedback("Application review started.");
+        reviewHeading.focus();
+    } catch (error) {
+        showFeedback(error.message, "error");
+    } finally {
+        updating = false;
     }
-    refreshApplicationViews();
-    renderReview(currentApplication);
-    showFeedback("Application review started.");
-    reviewHeading.focus();
 });
 
 remarksInput.addEventListener("input", refreshRemarksEditor);
-saveRemarksButton.addEventListener("click", () => {
-    if (!dialog.open || pendingDecision) return;
-    const error = saveReviewRemarks(currentApplication, remarksInput.value);
-    if (error) {
-        showRemarksError(error);
-        showFeedback(error, "error");
+saveRemarksButton.addEventListener("click", async () => {
+    if (!dialog.open || pendingDecision || updating) return;
+    const text = remarksInput.value.trim();
+    const invalid = remarksError(text);
+    if (invalid) {
+        showRemarksError(invalid);
         remarksInput.focus();
         return;
     }
-    remarksInput.value = currentApplication.remarks;
-    refreshRemarksEditor();
-    showFeedback("Officer remarks saved.");
-    remarksInput.focus({ preventScroll: true });
+    updating = true;
+    saveRemarksButton.disabled = true;
+    try {
+        await persist(currentApplication, "/remarks", "PATCH", { remarks: text });
+        if (remarksInput.value.trim() === text) remarksInput.value = currentApplication.remarks ?? "";
+        showFeedback("Officer remarks saved.");
+    } catch (error) {
+        showFeedback(error.message, "error");
+    } finally {
+        updating = false;
+        refreshRemarksEditor();
+        remarksInput.focus({ preventScroll: true });
+    }
 });
 discardRemarksButton.addEventListener("click", () => {
-    if (!dialog.open || pendingDecision || !canEditReview(currentApplication)) return;
+    if (!dialog.open || pendingDecision || updating || !canEditReview(currentApplication)) return;
     remarksInput.value = currentApplication.remarks ?? "";
     refreshRemarksEditor();
     showFeedback("Unsaved edits discarded.");
@@ -591,15 +566,15 @@ document.querySelectorAll("[data-decision]").forEach(button => {
 cancelDecisionButton.addEventListener("click", cancelDecision);
 confirmDecisionButton.addEventListener("click", confirmDecision);
 
-closeReview.addEventListener("click", () => dialog.close());
+closeReview.addEventListener("click", () => { if (!updating) dialog.close(); });
 dialog.addEventListener("keydown", event => {
-    if (event.key === "Escape" && pendingDecision) {
+    if (event.key === "Escape" && (pendingDecision || updating)) {
         event.preventDefault();
         cancelDecision();
     }
 });
 dialog.addEventListener("cancel", event => {
-    if (pendingDecision) {
+    if (pendingDecision || updating) {
         event.preventDefault();
         cancelDecision();
     }
@@ -616,9 +591,9 @@ dialog.addEventListener("close", () => {
     returnToReview();
 });
 
-document.querySelectorAll("[data-officer-name]").forEach(node => { node.textContent = officer.name; });
+document.querySelectorAll(".main-content [data-officer-name]").forEach(node => { node.textContent = officer.name; });
 document.getElementById("officer-avatar").textContent = officer.name.split(" ").map(name => name[0]).join("");
-document.getElementById("officer-department").textContent = departments[officer.departmentId];
-refreshApplicationViews();
 showSection(location.hash);
-
+loadAssignments().catch(error => {
+    document.getElementById("officer-load-error").textContent = error.message;
+});

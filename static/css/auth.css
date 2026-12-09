@@ -1,0 +1,85 @@
+.auth-page {
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    min-height: 100vh;
+    margin: 0;
+    padding: 16px;
+    background: #f4f7fb;
+    color: #243247;
+    font: 16px 'Segoe UI', Arial, sans-serif;
+}
+
+.auth-card { width: min(100%, 430px); background: white; border: 1px solid #e8edf3; border-radius: 12px; overflow: hidden; }
+.auth-brand { padding: 20px 24px; background: #102a43; color: white; }
+.auth-brand strong { font-size: 25px; }
+.auth-brand span { color: #45c4b0; }
+.auth-brand p { margin: 4px 0 0; color: #c5d3df; }
+.auth-content { padding: 24px; }
+.auth-content h1 { margin: 0 0 18px; font-size: 24px; }
+.auth-content form { display: grid; gap: 8px; }
+.auth-content label { font-size: 14px; font-weight: 600; }
+.auth-content input { box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; padding: 8px; border: 1px solid #8295a9; border-radius: 7px; margin-bottom: 5px; font: inherit; }
+.auth-password { display: flex; gap: 6px; align-items: start; flex-wrap: wrap; }
+.auth-password input { flex: 1 1 130px; }
+.auth-content button { font: inherit; min-height: 44px; cursor: pointer; padding: 6px 10px; border: 1px solid #d8e3ed; border-radius: 7px; color: #243247; background: #f4f7fb; }
+.auth-content button.auth-submit { background: #087f82; color: white; border: 0; font-weight: 600; }
+.auth-content a { color: #087075; }
+.auth-error, .auth-message { padding: 9px 12px; border-radius: 7px; }
+.auth-error { background: #fce8e8; color: #9a3030; }
+.auth-message { background: #e4f5f2; color: #135d56; }
+.session-logout { width: 100%; border: 0; background: transparent; text-align: left; cursor: pointer; font: inherit; }
+@media (max-width: 360px) { .auth-content, .auth-brand { padding: 16px; } }
+
+/* Shared Entrepreneur navigation and controls, retaining the existing page styles. */
+.entrepreneur-page .owner-menu { display: none; }
+.entrepreneur-page .content-grid > *, .entrepreneur-page .owner-panel { min-width: 0; }
+.entrepreneur-page .topbar, .entrepreneur-page .panel-heading { flex-wrap: wrap; gap: 10px; }
+.entrepreneur-page .stats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.entrepreneur-page .primary-button, .entrepreneur-page .quick-actions a, .owner-button { text-decoration: none; }
+.entrepreneur-page .owner-record { padding: 12px 0; border-top: 1px solid #e8edf3; overflow-wrap: anywhere; }
+.entrepreneur-page .owner-record summary { cursor: pointer; margin-bottom: 8px; }
+.entrepreneur-page .owner-record p, .entrepreneur-page .owner-documents { margin: 7px 0; }
+.entrepreneur-page .owner-documents { padding-left: 18px; }
+.entrepreneur-page .owner-details { display: grid; grid-template-columns: minmax(80px, 1fr) minmax(0, 3fr); gap: 6px 12px; margin: 8px 0; }
+.entrepreneur-page .owner-details dt { font-weight: 600; }
+.entrepreneur-page .owner-details dd { white-space: pre-line; overflow-wrap: anywhere; }
+.entrepreneur-page .owner-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; }
+.entrepreneur-page .owner-fields { display: grid; gap: 8px; max-width: 460px; }
+.entrepreneur-page .owner-fields[hidden] { display: none; }
+.entrepreneur-page .owner-controls input, .entrepreneur-page .owner-controls select, .entrepreneur-page .owner-fields input { min-width: 0; max-width: 100%; min-height: 42px; padding: 6px 9px; border: 1px solid #8295a9; border-radius: 7px; font: inherit; }
+.owner-button, .owner-secondary { display: inline-block; max-width: 100%; padding: 10px 14px; border: 1px solid #d8e3ed; border-radius: 7px; background: #087f82; color: white; font: inherit; cursor: pointer; }
+.owner-secondary { background: #f4f7fb; color: #243247; }
+.entrepreneur-page .status.awaiting-info, .admin-dashboard .status.awaiting-info { background: #e4f5f2; color: #135d56; }
+.entrepreneur-page .status.rejected { background: #fce8e8; color: #9a3030; }
+.entrepreneur-page .owner-feedback, .application-page .form-feedback:not(:empty) { padding: 10px; margin-bottom: 12px; background: #e4f5f2; color: #135d56; border-radius: 7px; }
+.application-page .checklist-upload { text-align: left; padding: 16px; }
+.application-page .checklist-upload input { display: block; min-width: 0; }
+.application-page #documentChecklist { display: grid; gap: 12px; }
+.application-page .officer-request { margin-bottom: 12px; white-space: pre-line; overflow-wrap: anywhere; }
+.application-page .form-section a, .entrepreneur-page .owner-documents a { color: #087075; }
+@media (max-width: 1050px) {
+    .entrepreneur-page .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .entrepreneur-page .content-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 850px) {
+    .entrepreneur-page .dashboard-container { flex-direction: column; }
+    .entrepreneur-page .sidebar { width: 100%; padding: 18px; }
+    .entrepreneur-page .logo { padding: 0 0 12px; }
+    .entrepreneur-page .main-content { padding: 20px 15px; }
+    .entrepreneur-page .owner-menu { display: block; align-self: flex-start; min-height: 44px; padding: 8px 13px; background: #244b69; color: white; border: 1px solid #59768f; border-radius: 7px; cursor: pointer; }
+    .entrepreneur-page .navigation { display: none; }
+    .entrepreneur-page .navigation.is-open { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 12px; }
+    .entrepreneur-page .sidebar-bottom { margin-top: 12px; }
+}
+@media (max-width: 480px) {
+    .entrepreneur-page .stat-card, .entrepreneur-page .panel, .application-page .form-section { padding: 14px; }
+}
+.admin-dashboard .modal-header h2 { min-width: 0; overflow-wrap: anywhere; }
+.admin-dashboard .admin-button-primary:disabled { background: #e4f5f2; color: #536781; border-color: #a2c4c4; }
+.officer-dashboard .document-download { display: inline-block; margin: 6px 0 6px 8px; color: #087075; }
+
+.notification-item { margin: 12px 0; padding: 12px; border: 1px solid #dce4ed; border-radius: 7px; overflow-wrap: anywhere; }
+.notification-item.unread { border-left: 4px solid #087f82; }
+.notification-item p { margin: 0 0 8px; }
+.notification-item form { margin-top: 10px; }

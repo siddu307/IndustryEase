@@ -46,8 +46,9 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/admin_dashboard.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/officer_dashboard.css') }}">
     <script type="module" src="{{ url_for('static', filename='js/officer_dashboard.js') }}"></script>
+    {% include '_session_meta.html' %}
 </head>
-<body class="admin-dashboard officer-dashboard">
+<body class="admin-dashboard officer-dashboard" data-user="{{ g.user.user_id }}" data-officer-name="{{ g.user.name }}" data-department="{{ g.user.department_id }}">
     <div class="dashboard-container">
         <aside class="sidebar">
             <div class="sidebar-header">
@@ -63,6 +64,7 @@
                    {% if loop.first %}aria-current="location"{% endif %}>{{ label }}</a>
                 {% endfor %}
             </nav>
+            {% include '_session_links.html' %}
         </aside>
 
         <main class="main-content">
@@ -70,7 +72,7 @@
                 <div>
                     <h1 id="officer-title" tabindex="-1">Department Officer Dashboard</h1>
                     <p>Review industrial applications assigned to you.</p>
-                    <p>Local prototype. Refreshing resets all review changes.</p>
+                    <p>Your review changes are saved to the shared portal.</p>
                 </div>
                 <div class="user-profile">
                     <div class="user-avatar" id="officer-avatar" aria-hidden="true"></div>
@@ -81,6 +83,7 @@
                 </div>
             </header>
 
+            <p id="officer-load-error" role="alert" class="review-error"></p>
             <section class="officer-section" id="dashboard" aria-labelledby="officer-title">
                 <div class="welcome-section">
                     <div>
@@ -153,7 +156,7 @@
             {{ queue_section("processed-applications", "Processed Applications", "Approved and rejected applications assigned to you.",
                 "Final Status", "Details", "No assigned applications have been processed.", show_decision_date=true) }}
 
-            <footer><p>IndustryEase &middot; Local prototype with fictional records</p></footer>
+            <footer><p>IndustryEase &middot; Industrial Services Portal</p></footer>
         </main>
     </div>
 
@@ -172,7 +175,7 @@
                         <button type="button" class="admin-button admin-button-primary" id="start-review">Start Review</button>
                     </div>
                     <p class="review-note awaiting-message" id="awaiting-response" hidden>
-                        Awaiting an entrepreneur response. This prototype did not send a notification.
+                        Awaiting an entrepreneur response. The entrepreneur can see the request in the portal.
                     </p>
                 </section>
                 <section class="review-card" aria-labelledby="entrepreneur-info-heading">
@@ -194,7 +197,7 @@
                     <div class="modal-field" id="draft-remarks">
                         <label for="remarks-text">Review remarks</label>
                         <textarea id="remarks-text" rows="3" aria-describedby="remarks-note remarks-count remarks-error"></textarea>
-                        <p id="remarks-note" class="review-note">Save remarks to keep them until you refresh. Closing discards unsaved edits.</p>
+                        <p id="remarks-note" class="review-note">Save remarks to keep them. Closing discards unsaved edits.</p>
                         <div class="remarks-meta">
                             <p class="review-note" id="remarks-state"></p>
                             <p class="review-note" id="remarks-count"></p>

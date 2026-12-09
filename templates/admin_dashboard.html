@@ -55,8 +55,9 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/admin_dashboard.css') }}">
     <script type="module" src="{{ url_for('static', filename='js/admin_dashboard.js') }}"></script>
+    {% include '_session_meta.html' %}
 </head>
-<body class="admin-dashboard">
+<body class="admin-dashboard" data-user="{{ g.user.user_id }}">
     <div class="dashboard-container">
         <aside class="sidebar">
             <div class="sidebar-header">
@@ -72,6 +73,7 @@
                    {% if loop.first %}aria-current="location"{% endif %}>{{ label }}</a>
                 {% endfor %}
             </nav>
+            {% include '_session_links.html' %}
         </aside>
 
         <main class="main-content">
@@ -79,11 +81,11 @@
                 <div>
                     <h1 id="admin-title" tabindex="-1">Administrator Dashboard</h1>
                     <p>Manage portal records and monitor industrial applications.</p>
-                    <p>Local prototype. Changes reset when you reload the page.</p>
+                    <p>Changes are saved to the shared portal.</p>
                 </div>
                 <div class="user-profile">
-                    <div class="user-avatar" aria-hidden="true">A</div>
-                    <strong>Administrator</strong>
+                    <div class="user-avatar" aria-hidden="true">{{ g.user.name[0] }}</div>
+                    <div><strong>{{ g.user.name }}</strong><p>{{ role_labels[g.user.role] }}</p></div>
                 </div>
             </header>
 
@@ -115,7 +117,7 @@
                     <div class="panel-heading">
                         <div>
                             <h2 id="recent-heading">Recent Applications</h2>
-                            <p>Latest submissions from the sample records.</p>
+                            <p>Latest submissions across departments.</p>
                         </div>
                         <a href="#applications" data-section-link>View all applications</a>
                     </div>
@@ -145,7 +147,7 @@
                 ["Application ID", "Entrepreneur Name", "Industry Name", "Approval Type", "Department", "Submission Date", "Status", "Details"],
                 "applications", filters=[("status", "Status", "All statuses"), ("departmentId", "Department", "All departments")]) }}
 
-            <footer><p>IndustryEase &middot; Local prototype with fictional records</p></footer>
+            <footer><p>IndustryEase &middot; Industrial Services Portal</p></footer>
         </main>
     </div>
 
@@ -157,7 +159,7 @@
             </header>
             <div class="modal-body">
                 <div id="modal-content"></div>
-                <p class="visually-hidden" id="modal-error" role="alert"></p>
+                <p class="field-error" id="modal-error" role="alert"></p>
             </div>
             <footer class="modal-actions">
                 <button type="button" class="admin-button" data-dismiss id="modal-cancel">Cancel</button>
@@ -169,4 +171,3 @@
     <div class="admin-feedback" role="status" aria-atomic="true"></div>
 </body>
 </html>
-
